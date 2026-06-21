@@ -36,7 +36,8 @@ async function handleCalendarRequest(request: Request, env: Env, ctx: ExecutionC
     return new Response('Missing id_numeru or id_ulicy', { status: 400 });
   }
 
-  const typesParam = url.searchParams.get('types') || 'papier,zmieszane,bio,tworzywa,szklo';
+  let typesParam = url.searchParams.get('types') || 'papier,zmieszane,bio,tworzywa,szklo';
+  try { typesParam = decodeURIComponent(typesParam); } catch (e) {}
   const requestedTypes = typesParam.split(',').map(t => t.trim().toLowerCase());
   const alarm = url.searchParams.get('alarm');
 

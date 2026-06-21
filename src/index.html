@@ -540,7 +540,7 @@
             btnApple.onclick = () => window.location.href = webcalUrl;
 
             // Google Calendar
-            const gcalUrl = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(finalUrl)}`;
+            const gcalUrl = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcalUrl)}`;
             btnGoogle.onclick = () => window.open(gcalUrl, '_blank');
 
             // Copy Link
