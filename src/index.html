@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalendarz Wywozu Odpadów - Ekosystem Wrocław</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2e7d32;
+            --primary-hover: #1b5e20;
+            --bg-color: #f0fdf4;
+            --card-bg: rgba(255, 255, 255, 0.85);
+            --text-main: #1f2937;
+            --text-muted: #4b5563;
+            --border: #dcfce7;
+            --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-color: #052e16;
+                --card-bg: rgba(15, 23, 42, 0.85);
+                --text-main: #f8fafc;
+                --text-muted: #cbd5e1;
+                --border: #14532d;
+            }
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            background: var(--bg-color);
+            background-image: radial-gradient(at 0% 0%, hsla(145, 100%, 75%, 0.15) 0px, transparent 50%),
+                              radial-gradient(at 100% 100%, hsla(145, 100%, 75%, 0.15) 0px, transparent 50%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 600px;
+            width: 90%;
+            margin: 2rem auto;
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: 1.5rem;
+            padding: 2.5rem;
+            box-shadow: var(--shadow);
+            transition: transform 0.3s ease;
+        }
+
+        h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-top: 0;
+            margin-bottom: 0.5rem;
+            color: var(--primary);
+        }
+
+        p {
+            color: var(--text-muted);
+            line-height: 1.6;
+            margin-bottom: 1.5rem;
+        }
+
+        .step {
+            margin-bottom: 2rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .step:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .step h2 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .step h2 span {
+            background: var(--primary);
+            color: white;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.8rem;
+        }
+
+        .btn-external {
+            display: inline-block;
+            background: var(--primary);
+            color: white;
+            text-decoration: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 6px -1px rgba(46, 125, 50, 0.2);
+        }
+
+        .btn-external:hover {
+            background: var(--primary-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px -1px rgba(46, 125, 50, 0.3);
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        input[type="url"] {
+            width: 100%;
+            padding: 0.875rem;
+            border-radius: 0.5rem;
+            border: 2px solid var(--border);
+            background: transparent;
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: 1rem;
+            transition: border-color 0.2s ease;
+            box-sizing: border-box;
+        }
+
+        input[type="url"]:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .hidden {
+            display: none !important;
+            opacity: 0;
+            transform: translateY(10px);
+        }
+
+        #customization-panel {
+            transition: all 0.4s ease;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .checkbox-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 0.375rem;
+            border: 1px solid var(--border);
+            transition: background 0.2s;
+        }
+        
+        .checkbox-label:hover {
+            background: rgba(46, 125, 50, 0.05);
+        }
+
+        .checkbox-label input {
+            accent-color: var(--primary);
+            width: 1.25rem;
+            height: 1.25rem;
+        }
+
+        select {
+            width: 100%;
+            padding: 0.875rem;
+            border-radius: 0.5rem;
+            border: 1px solid var(--border);
+            background: var(--bg-color);
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: 1rem;
+            margin-bottom: 1rem;
+            cursor: pointer;
+        }
+
+        .alert-box {
+            background: rgba(245, 158, 11, 0.1);
+            border-left: 4px solid #f59e0b;
+            padding: 1rem;
+            border-radius: 0.25rem;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+        }
+
+        .url-display {
+            margin: 1.5rem 0 1.5rem 0;
+            padding: 1rem;
+            background: rgba(46, 125, 50, 0.05);
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            word-break: break-all;
+            font-family: monospace;
+            font-size: 0.9rem;
+            color: var(--primary);
+            text-align: center;
+        }
+        @media (prefers-color-scheme: dark) {
+            .url-display {
+                background: rgba(46, 125, 50, 0.15);
+                color: #86efac;
+            }
+        }
+
+        .instructions-block {
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border);
+        }
+        .instructions-block h3 {
+            font-size: 1rem;
+            margin-bottom: 1rem;
+            color: var(--primary);
+        }
+        .instructions-block ul, .instructions-block ol {
+            padding-left: 1.25rem;
+            margin-bottom: 1rem;
+            font-size: 0.95rem;
+            color: var(--text-muted);
+        }
+        .instructions-block li {
+            margin-bottom: 0.5rem;
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .btn-action {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            width: 100%;
+            padding: 0.875rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-apple {
+            background: #000;
+            color: #fff;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            .btn-apple {
+                background: #fff;
+                color: #000;
+            }
+        }
+
+        .btn-google {
+            background: #4285F4;
+            color: #fff;
+        }
+
+        .btn-copy {
+            background: transparent;
+            border: 2px solid var(--border);
+            color: var(--text-main);
+        }
+
+        .btn-action:hover {
+            transform: translateY(-2px);
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div style="text-align: center; margin-bottom: 1.5rem;">
+            <img src="/logo.png" alt="Ekosystem Calendar Logo" style="width: 120px; height: 120px; border-radius: 1rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+        </div>
+        <h1 style="text-align: center;">Kalendarz Wywozu Odpadów</h1>
+        <p>Dodaj harmonogram wywozu śmieci we Wrocławiu bezpośrednio do swojego kalendarza (Google, Apple, Outlook).</p>
+
+        <div class="step">
+            <h2><span>1</span> Znajdź swój adres</h2>
+            <p>Otwórz oficjalną stronę Ekosystemu, wyszukaj swoją ulicę i numer domu, a następnie <strong>skopiuj link</strong>, który pojawi się w zielonej ramce.</p>
+            <a href="https://ekosystem.wroc.pl/gospodarowanie-odpadami/harmonogram-wywozu-odpadow/#:~:text=pojemniki%20z%20odpadami.-,NAZWA%20ULICY,-Obowi%C4%85zki%20zarz%C4%85dc%C3%B3w%2C%20w%C5%82a%C5%9Bcicieli" target="_blank" class="btn-external">
+                Otwórz stronę Ekosystem ↗
+            </a>
+        </div>
+
+        <div class="step">
+            <h2><span>2</span> Wklej skopiowany link</h2>
+            <div class="input-group">
+                <input type="url" id="ekosystem-url" placeholder="https://ekosystem.wroc.pl/gospodarowanie-odpadami/harmonogram-wywozu-odpadow/?lokalizacja=...">
+            </div>
+        </div>
+
+        <div id="customization-panel" class="step hidden">
+            <h2><span>3</span> Konfiguracja</h2>
+            
+            <p style="margin-bottom: 0.5rem; font-weight: 500;">Odbiory jakich odpadów chcesz dodać do kalendarza?</p>
+            <div class="checkbox-grid">
+                <label class="checkbox-label"><input type="checkbox" value="papier" checked> Papier</label>
+                <label class="checkbox-label"><input type="checkbox" value="zmieszane" checked> Zmieszane</label>
+                <label class="checkbox-label"><input type="checkbox" value="bio" checked> BIO</label>
+                <label class="checkbox-label"><input type="checkbox" value="tworzywa" checked> Tworzywa sztuczne</label>
+                <label class="checkbox-label"><input type="checkbox" value="szklo" checked> Szkło</label>
+            </div>
+
+            <p style="margin-bottom: 0.5rem; font-weight: 500;">Wybierz swój kalendarz</p>
+            <select id="calendar-type">
+                <option value="apple">Apple Calendar / iOS</option>
+                <option value="google">Google Calendar</option>
+                <option value="other">Inny (Outlook, itd.)</option>
+            </select>
+
+            <div id="reminder-settings">
+                <p style="margin-bottom: 0.5rem; font-weight: 500;">Przypomnienie (Alarm)</p>
+                <div style="display: flex; gap: 0.5rem; margin-bottom: 1rem;">
+                    <select id="reminder-day" style="margin-bottom: 0; flex: 1;">
+                        <option value="none">Brak przypomnienia</option>
+                        <option value="before" selected>Dzień wcześniej</option>
+                        <option value="sameday">W dniu odbioru</option>
+                    </select>
+                    <select id="reminder-hour" style="margin-bottom: 0; flex: 1;">
+                        <option value="0">00:00</option>
+                        <option value="1">01:00</option>
+                        <option value="2">02:00</option>
+                        <option value="3">03:00</option>
+                        <option value="4">04:00</option>
+                        <option value="5">05:00</option>
+                        <option value="6">06:00</option>
+                        <option value="7">07:00</option>
+                        <option value="8">08:00</option>
+                        <option value="9">09:00</option>
+                        <option value="10">10:00</option>
+                        <option value="11">11:00</option>
+                        <option value="12">12:00</option>
+                        <option value="13">13:00</option>
+                        <option value="14">14:00</option>
+                        <option value="15">15:00</option>
+                        <option value="16">16:00</option>
+                        <option value="17">17:00</option>
+                        <option value="18" selected>18:00</option>
+                        <option value="19">19:00</option>
+                        <option value="20">20:00</option>
+                        <option value="21">21:00</option>
+                        <option value="22">22:00</option>
+                        <option value="23">23:00</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="instr-google" class="instructions-block hidden">
+                <h3>Automatyczna konfiguracja (Google)</h3>
+                <button id="btn-google" class="btn-action btn-google" style="margin-bottom: 1rem;">📅 Dodaj do Google Calendar</button>
+                <ol>
+                    <li>Kliknij przycisk, aby dodać kalendarz do swojego konta Google.</li>
+                    <li><strong>Powiadomienia (W przeglądarce):</strong> Google ignoruje alarmy z zewnętrznych kalendarzy! Wejdź w <em>Ustawienia</em> na kalendarzu w przeglądarce i dodaj własne <strong>Powiadomienia o wydarzeniach</strong>.</li>
+                    <li><strong>Telefon (Android):</strong> Nowe subskrypcje są domyślnie ukryte w telefonie. Otwórz aplikację Google Calendar > Menu > Ustawienia > Pokaż więcej. Znajdź nowo dodany kalendarz i włącz <strong>Synchronizuj</strong>.</li>
+                    <li><strong>Aplikacje na Mac/PC:</strong> Aby kalendarz pojawił się w zewnętrznych aplikacjach pocztowych połączonych z GMailem, zaznacz ten kalendarz na ukrytej stronie: <a href="https://calendar.google.com/calendar/syncselect" target="_blank">Ustawienia Sync Google</a>.</li>
+                </ol>
+            </div>
+
+            <div id="instr-apple" class="instructions-block">
+                <h3>Automatyczna konfiguracja (Apple)</h3>
+                <button id="btn-apple" class="btn-action btn-apple" style="margin-bottom: 1rem;">🍏 Dodaj do Apple Calendar</button>
+                <ul>
+                    <li><strong>iOS:</strong> Po kliknięciu w przycisk, subskrybuj. Aby powiadomienia dzwoniły na telefonie, wejdź w <em>Ustawienia > Kalendarz > Konta > Subskrybowane kalendarze</em> i <strong>wyłącz opcję Usuń alarmy</strong>.</li>
+                    <li><strong>Mac:</strong> W oknie dodawania zmień auto-odświeżanie na <em>Codziennie</em>. Następnie kliknij prawym na liście kalendarzy, wybierz <em>Informacje</em> i <strong>odznacz "Ignoruj alerty"</strong>.</li>
+                </ul>
+            </div>
+
+            <div class="instructions-block">
+                <h3>Manualna konfiguracja</h3>
+                <div id="final-url-box" class="url-display" style="margin: 0.5rem 0 1rem 0;"></div>
+                <button id="btn-copy" class="btn-action btn-copy" style="margin-bottom: 1rem;">📋 Skopiuj link (URL)</button>
+                <ul id="manual-instr-other" class="hidden">
+                    <li><strong>Outlook (Web):</strong> Dodaj kalendarz > Subskrybuj z sieci. Wklej URL.</li>
+                    <li><em>Uwaga:</em> Outlook wycina powiadomienia z subskrybowanych kalendarzy.</li>
+                </ul>
+                <ul id="manual-instr-apple">
+                    <li><strong>iOS:</strong> <em>Ustawienia > Kalendarz > Konta > Dodaj > Inne > Dodaj subskrybowany kalendarz</em> i wklej URL. <strong>Ważne:</strong> Pamiętaj, aby po dodaniu odznaczyć opcję <em>Usuń alarmy</em>.</li>
+                    <li><strong>Mac:</strong> W otwartej aplikacji Kalendarz kliknij: <em>Plik > Nowa subskrypcja kalendarza</em> i wklej URL. <strong>Ważne:</strong> Ustaw auto-odświeżanie na <em>Codziennie</em> i odznacz <em>Ignoruj alerty</em>.</li>
+                </ul>
+                <ul id="manual-instr-google" class="hidden">
+                    <li>Otwórz <a href="https://calendar.google.com" target="_blank">calendar.google.com</a>, po lewej w sekcji "Inne kalendarze" kliknij <strong>+</strong>, wybierz <strong>Z adresu URL</strong> i wklej powyższy link.</li>
+                    <li><strong>Powiadomienia:</strong> Google domyślnie ignoruje zewnętrzne alarmy. Wejdź w <em>Ustawienia</em> kalendarza na stronie i dodaj własne <strong>Powiadomienia o wydarzeniach</strong>.</li>
+                    <li><strong>Telefon (Android):</strong> Otwórz aplikację Google Calendar > Ustawienia > Pokaż więcej. Znajdź nowo dodany kalendarz i włącz <strong>Synchronizuj</strong>.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const urlInput = document.getElementById('ekosystem-url');
+        const panel = document.getElementById('customization-panel');
+        const calendarSelect = document.getElementById('calendar-type');
+        const reminderSettings = document.getElementById('reminder-settings');
+        const reminderDay = document.getElementById('reminder-day');
+        const reminderHour = document.getElementById('reminder-hour');
+        const instrGoogle = document.getElementById('instr-google');
+        const instrApple = document.getElementById('instr-apple');
+        const manualInstrOther = document.getElementById('manual-instr-other');
+        const manualInstrApple = document.getElementById('manual-instr-apple');
+        const manualInstrGoogle = document.getElementById('manual-instr-google');
+        
+        const finalUrlBox = document.getElementById('final-url-box');
+        const btnApple = document.getElementById('btn-apple');
+        const btnGoogle = document.getElementById('btn-google');
+        const btnCopy = document.getElementById('btn-copy');
+
+        let currentIdNumeru = null;
+        let currentIdUlicy = null;
+
+        // Parse pasted URL
+        urlInput.addEventListener('input', (e) => {
+            const urlString = e.target.value;
+            try {
+                // Example: https://ekosystem.wroc.pl/gospodarowanie-odpadami/harmonogram-wywozu-odpadow/?lokalizacja=669750&ulica=953
+                const url = new URL(urlString);
+                const params = new URLSearchParams(url.search);
+                
+                const lokalizacja = params.get('lokalizacja');
+                const ulica = params.get('ulica');
+
+                if (lokalizacja && ulica) {
+                    currentIdNumeru = lokalizacja;
+                    currentIdUlicy = ulica;
+                    
+                    // Show customization panel smoothly
+                    panel.classList.remove('hidden');
+                    urlInput.style.borderColor = 'var(--primary)';
+                    updateLinks();
+                } else {
+                    panel.classList.add('hidden');
+                    urlInput.style.borderColor = 'var(--border)';
+                }
+            } catch (err) {
+                panel.classList.add('hidden');
+                urlInput.style.borderColor = 'var(--border)';
+            }
+        });
+
+        // Handle Calendar Type Change
+        calendarSelect.addEventListener('change', (e) => {
+            const type = e.target.value;
+            
+            instrGoogle.classList.add('hidden');
+            instrApple.classList.add('hidden');
+            manualInstrOther.classList.add('hidden');
+            manualInstrApple.classList.add('hidden');
+            manualInstrGoogle.classList.add('hidden');
+
+            if (type === 'google') {
+                reminderSettings.classList.add('hidden');
+                instrGoogle.classList.remove('hidden');
+                manualInstrGoogle.classList.remove('hidden');
+            } else if (type === 'apple') {
+                reminderSettings.classList.remove('hidden');
+                instrApple.classList.remove('hidden');
+                manualInstrApple.classList.remove('hidden');
+            } else {
+                reminderSettings.classList.remove('hidden');
+                manualInstrOther.classList.remove('hidden');
+            }
+            updateLinks();
+        });
+
+        // Listen for changes in checkboxes and select
+        document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+            cb.addEventListener('change', updateLinks);
+        });
+        reminderDay.addEventListener('change', (e) => {
+            reminderHour.style.display = (e.target.value === 'none') ? 'none' : 'block';
+            updateLinks();
+        });
+        reminderHour.addEventListener('change', updateLinks);
+
+        function updateLinks() {
+            if (!currentIdNumeru || !currentIdUlicy) return;
+
+            // Get selected types
+            const selectedTypes = Array.from(document.querySelectorAll('input[type="checkbox"]:checked'))
+                .map(cb => cb.value)
+                .join(',');
+
+            // Get alarm
+            let alarm = 'none';
+            const dayVal = reminderDay.value;
+            if (dayVal !== 'none') {
+                const hourVal = parseInt(reminderHour.value, 10);
+                if (dayVal === 'sameday') {
+                    alarm = `PT${hourVal}H`;
+                } else if (dayVal === 'before') {
+                    alarm = `-PT${24 - hourVal}H`;
+                }
+            }
+
+            // Build base Worker URL
+            const workerUrl = new URL(window.location.origin + '/calendar.ics');
+            workerUrl.searchParams.set('id_numeru', currentIdNumeru);
+            workerUrl.searchParams.set('id_ulicy', currentIdUlicy);
+            
+            if (selectedTypes) workerUrl.searchParams.set('types', selectedTypes);
+            if (alarm !== 'none' && calendarSelect.value !== 'google') {
+                workerUrl.searchParams.set('alarm', alarm);
+            }
+
+            const finalUrl = workerUrl.toString();
+            finalUrlBox.textContent = finalUrl;
+
+            // Update Buttons
+            // Apple Calendar (webcal://)
+            const webcalUrl = finalUrl.replace(/^https?:\/\//i, 'webcal://');
+            btnApple.onclick = () => window.location.href = webcalUrl;
+
+            // Google Calendar
+            const gcalUrl = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(finalUrl)}`;
+            btnGoogle.onclick = () => window.open(gcalUrl, '_blank');
+
+            // Copy Link
+            btnCopy.onclick = () => {
+                navigator.clipboard.writeText(finalUrl);
+                const originalText = btnCopy.innerText;
+                btnCopy.innerText = '✅ Skopiowano!';
+                setTimeout(() => btnCopy.innerText = originalText, 2000);
+            };
+        }
+    </script>
+</body>
+</html>

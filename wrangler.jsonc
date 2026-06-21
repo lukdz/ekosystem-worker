@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ekosystem-worker",
+  "main": "src/index.ts",
+  "compatibility_date": "2024-03-20",
+  "kv_namespaces": [
+    {
+      "binding": "EKOSYSTEM_CACHE",
+      "id": "YOUR_KV_NAMESPACE_ID",
+      "preview_id": "YOUR_PREVIEW_KV_NAMESPACE_ID"
+    }
+  ],
+  "assets": {
+    "directory": "./public/"
+  },
+  "observability": {
+    "enabled": true
+  },
+  "rules": [
+    {
+      "type": "Text",
+      "globs": ["**/*.html"],
+      "fallthrough": true
+    }
+  ]
+}
