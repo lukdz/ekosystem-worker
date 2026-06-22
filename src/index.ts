@@ -41,6 +41,7 @@ async function handleCalendarRequest(request: Request, env: Env, ctx: ExecutionC
   try { typesParam = decodeURIComponent(typesParam); } catch (e) {}
   const requestedTypes = typesParam.split(',').map(t => t.trim().toLowerCase());
   const alarm = url.searchParams.get('alarm');
+  const combine = url.searchParams.get('combine') === 'true';
 
   const cacheKey = `${idNumeru}_${idUlicy}`;
   let rawJson = await env.EKOSYSTEM_CACHE.get(cacheKey);
@@ -71,7 +72,7 @@ async function handleCalendarRequest(request: Request, env: Env, ctx: ExecutionC
   }
 
   const events = parseEkosystemHtml(rawJson, requestedTypes);
-  const icsString = generateIcs(events, alarm);
+  const icsString = generateIcs(events, alarm, combine);
 
   return new Response(icsString, {
     headers: {
@@ -135,8 +136,46 @@ function parseEkosystemHtml(rawJson: string, requestedTypes: string[]): WasteEve
   return events;
 }
 
-function generateIcs(events: WasteEvent[], alarm: string | null): string {
+function groupEventsByDate(events: WasteEvent[]): WasteEvent[] {
+    const grouped = new Map<string, WasteEvent[]>();
+    for (const event of events) {
+        if (!grouped.has(event.date)) {
+            grouped.set(event.date, []);
+        }
+        grouped.get(event.date)!.push(event);
+    }
+    
+    const combinedEvents: WasteEvent[] = [];
+    for (const [date, dateEvents] of grouped.entries()) {
+        if (dateEvents.length === 1) {
+            combinedEvents.push(dateEvents[0]);
+        } else {
+            const emojis = dateEvents.map(e => e.emoji).join('');
+            const types = dateEvents.map(e => e.type);
+            
+            const lowercased = types.map(t => t.toLowerCase());
+            lowercased[0] = lowercased[0].charAt(0).toUpperCase() + lowercased[0].slice(1);
+            
+            const last = lowercased.pop();
+            const combinedTypeStr = lowercased.join(', ') + ' i ' + last;
+
+            combinedEvents.push({
+                type: combinedTypeStr,
+                emoji: emojis,
+                date: date
+            });
+        }
+    }
+    return combinedEvents;
+}
+
+function generateIcs(events: WasteEvent[], alarm: string | null, combine: boolean = false): string {
     const now = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+    
+    let processedEvents = events;
+    if (combine) {
+        processedEvents = groupEventsByDate(events);
+    }
     
     let ics = `BEGIN:VCALENDAR\r\n`;
     ics += `VERSION:2.0\r\n`;
@@ -147,7 +186,7 @@ function generateIcs(events: WasteEvent[], alarm: string | null): string {
     ics += `X-PUBLISHED-TTL:PT12H\r\n`;
     ics += `REFRESH-INTERVAL;VALUE=DURATION:PT12H\r\n`;
 
-    for (const event of events) {
+    for (const event of processedEvents) {
         const dtstart = event.date.replace(/-/g, '');
         const dateObj = new Date(event.date);
         dateObj.setDate(dateObj.getDate() + 1);
@@ -161,7 +200,7 @@ function generateIcs(events: WasteEvent[], alarm: string | null): string {
         ics += `DTSTART;VALUE=DATE:${dtstart}\r\n`;
         ics += `DTEND;VALUE=DATE:${dtend}\r\n`;
         ics += `SUMMARY:${event.emoji} ${event.type} odbiór\r\n`;
-        ics += `DESCRIPTION:Zaplanowany odbiór odpadów typu: ${event.type}\r\n`;
+        ics += `DESCRIPTION:Zaplanowany odbiór odpadów typu: ${event.type} odbiór\r\n`;
         
         if (alarm) {
             ics += `BEGIN:VALARM\r\n`;

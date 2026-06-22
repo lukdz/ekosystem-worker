@@ -345,6 +345,14 @@
                 <label class="checkbox-label"><input type="checkbox" value="szklo" checked> Szkło</label>
             </div>
 
+            <p style="margin-bottom: 0.5rem; font-weight: 500;">Opcje wyświetlania</p>
+            <div style="margin-bottom: 1.5rem;">
+                <label class="checkbox-label" style="display: inline-flex; width: 100%; box-sizing: border-box;">
+                    <input type="checkbox" id="combine-events">
+                    Połącz odbiory w tym samym dniu w jedno wydarzenie
+                </label>
+            </div>
+
             <p style="margin-bottom: 0.5rem; font-weight: 500;">Wybierz swój kalendarz</p>
             <select id="calendar-type">
                 <option value="apple">Apple Calendar / iOS</option>
@@ -442,6 +450,7 @@
         const manualInstrOther = document.getElementById('manual-instr-other');
         const manualInstrApple = document.getElementById('manual-instr-apple');
         const manualInstrGoogle = document.getElementById('manual-instr-google');
+        const combineEventsCb = document.getElementById('combine-events');
         
         const finalUrlBox = document.getElementById('final-url-box');
         const btnApple = document.getElementById('btn-apple');
@@ -519,9 +528,11 @@
             if (!currentIdNumeru || !currentIdUlicy) return;
 
             // Get selected types
-            const selectedTypes = Array.from(document.querySelectorAll('input[type="checkbox"]:checked'))
+            const selectedTypes = Array.from(document.querySelectorAll('.checkbox-grid input[type="checkbox"]:checked'))
                 .map(cb => cb.value)
                 .join(',');
+            
+            const combineEvents = combineEventsCb.checked;
 
             // Get alarm
             let alarm = 'none';
@@ -535,12 +546,12 @@
                 }
             }
 
-            // Build base Worker URL
             const workerUrl = new URL(window.location.origin + '/calendar.ics');
             workerUrl.searchParams.set('id_numeru', currentIdNumeru);
             workerUrl.searchParams.set('id_ulicy', currentIdUlicy);
             
             if (selectedTypes) workerUrl.searchParams.set('types', selectedTypes);
+            if (combineEvents) workerUrl.searchParams.set('combine', 'true');
             if (alarm !== 'none' && calendarSelect.value !== 'google') {
                 workerUrl.searchParams.set('alarm', alarm);
             }
