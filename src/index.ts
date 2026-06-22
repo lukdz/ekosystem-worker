@@ -24,6 +24,7 @@ export default {
 
 interface WasteEvent {
   type: string;
+  emoji: string;
   date: string;
 }
 
@@ -81,6 +82,16 @@ async function handleCalendarRequest(request: Request, env: Env, ctx: ExecutionC
   });
 }
 
+function getFormattedWasteType(categoryKey: string, categoryNameRaw: string): { type: string, emoji: string } {
+  if (categoryKey.includes('papier')) return { type: 'Papier', emoji: '🔵' };
+  if (categoryKey.includes('zmieszane')) return { type: 'Zmieszane', emoji: '⚫' };
+  if (categoryKey.includes('bio')) return { type: 'Bio', emoji: '🟤' };
+  if (categoryKey.includes('tworzywa')) return { type: 'Tworzywa sztuczne', emoji: '🟡' };
+  if (categoryKey.includes('szklo')) return { type: 'Szkło', emoji: '🟢' };
+  const capitalized = categoryNameRaw.charAt(0).toUpperCase() + categoryNameRaw.slice(1).toLowerCase();
+  return { type: capitalized, emoji: '⚪' };
+}
+
 function parseEkosystemHtml(rawJson: string, requestedTypes: string[]): WasteEvent[] {
   const events: WasteEvent[] = [];
   try {
@@ -108,11 +119,13 @@ function parseEkosystemHtml(rawJson: string, requestedTypes: string[]): WasteEve
 
       if (!requestedTypes.includes(categoryKey)) continue;
 
+      const formatted = getFormattedWasteType(categoryKey, categoryNameRaw);
+
       const tdMatches = [...block.matchAll(/<td[^>]*>(.*?)<\/td>/gi)];
       for (const tdMatch of tdMatches) {
           const dateStr = tdMatch[1].trim(); // expected format: YYYY-MM-DD
           if (dateStr.match(/^\d{4}-\d{2}-\d{2}$/)) {
-              events.push({ type: categoryNameRaw.toUpperCase(), date: dateStr });
+              events.push({ type: formatted.type, emoji: formatted.emoji, date: dateStr });
           }
       }
     }
@@ -147,13 +160,13 @@ function generateIcs(events: WasteEvent[], alarm: string | null): string {
         ics += `DTSTAMP:${now}\r\n`;
         ics += `DTSTART;VALUE=DATE:${dtstart}\r\n`;
         ics += `DTEND;VALUE=DATE:${dtend}\r\n`;
-        ics += `SUMMARY:Wywóz: ${event.type}\r\n`;
+        ics += `SUMMARY:${event.emoji} Wywóz: ${event.type}\r\n`;
         ics += `DESCRIPTION:Zaplanowany odbiór odpadów typu: ${event.type}\r\n`;
         
         if (alarm) {
             ics += `BEGIN:VALARM\r\n`;
             ics += `ACTION:DISPLAY\r\n`;
-            ics += `DESCRIPTION:Wywóz śmieci: ${event.type}\r\n`;
+            ics += `DESCRIPTION:${event.emoji} Wywóz śmieci: ${event.type}\r\n`;
             ics += `TRIGGER:${alarm}\r\n`;
             ics += `END:VALARM\r\n`;
         }
