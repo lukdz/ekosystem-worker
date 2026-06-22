@@ -86,7 +86,7 @@ function getFormattedWasteType(categoryKey: string, categoryNameRaw: string): { 
   if (categoryKey.includes('papier')) return { type: 'Papier', emoji: '🔵' };
   if (categoryKey.includes('zmieszane')) return { type: 'Zmieszane', emoji: '⚫' };
   if (categoryKey.includes('bio')) return { type: 'Bio', emoji: '🟤' };
-  if (categoryKey.includes('tworzywa')) return { type: 'Tworzywa sztuczne', emoji: '🟡' };
+  if (categoryKey.includes('tworzywa')) return { type: 'Tworzywa', emoji: '🟡' };
   if (categoryKey.includes('szklo')) return { type: 'Szkło', emoji: '🟢' };
   const capitalized = categoryNameRaw.charAt(0).toUpperCase() + categoryNameRaw.slice(1).toLowerCase();
   return { type: capitalized, emoji: '⚪' };
@@ -160,13 +160,13 @@ function generateIcs(events: WasteEvent[], alarm: string | null): string {
         ics += `DTSTAMP:${now}\r\n`;
         ics += `DTSTART;VALUE=DATE:${dtstart}\r\n`;
         ics += `DTEND;VALUE=DATE:${dtend}\r\n`;
-        ics += `SUMMARY:${event.emoji} Wywóz: ${event.type}\r\n`;
+        ics += `SUMMARY:${event.emoji} ${event.type} odbiór\r\n`;
         ics += `DESCRIPTION:Zaplanowany odbiór odpadów typu: ${event.type}\r\n`;
         
         if (alarm) {
             ics += `BEGIN:VALARM\r\n`;
             ics += `ACTION:DISPLAY\r\n`;
-            ics += `DESCRIPTION:${event.emoji} Wywóz śmieci: ${event.type}\r\n`;
+            ics += `DESCRIPTION:${event.emoji} ${event.type} odbiór\r\n`;
             ics += `TRIGGER:${alarm}\r\n`;
             ics += `END:VALARM\r\n`;
         }
