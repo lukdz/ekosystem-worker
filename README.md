@@ -3,7 +3,9 @@
   <h1>Ekosystem Worker</h1>
 </div>
 
-This project is a Cloudflare Worker that generates an `.ics` calendar feed for Wrocław's garbage pickup schedule based on the official Ekosystem API.
+This project is an **unofficial** Cloudflare Worker that generates an `.ics` calendar feed for Wrocław's garbage pickup schedule from publicly available data on [ekosystem.wroc.pl](https://ekosystem.wroc.pl/gospodarowanie-odpadami/harmonogram-wywozu-odpadow/).
+
+> **Disclaimer:** This is an independent, unofficial tool and is not affiliated with or endorsed by Ekosystem Sp. z o.o. Schedule data is cached and converted into `.ics` format; always verify critical dates on `ekosystem.wroc.pl`.
 
 ## Prerequisites
 - Node.js (v20+)
@@ -46,13 +48,13 @@ Aby CI/CD działało poprawnie na nowym koncie Cloudflare (np. w przypadku sklon
 
 Aby łatwiej było wrócić do tego projektu za kilka miesięcy, oto kluczowe założenia:
 
-### 1. Cloudflare KV (Cache)
-Oficjalne API Ekosystemu potrafi odpowiadać bardzo wolno (nawet >5 sekund). Aby zapobiec błędom odświeżania w aplikacjach kalendarzy, Worker używa bazy **Cloudflare KV** (`EKOSYSTEM_CACHE`) do buforowania odpowiedzi przez 24 godziny. 
+### 1. Cloudflare KV (Cache) i Rate Limiting
+Publiczny endpoint formularza na stronie `ekosystem.wroc.pl` potrafi odpowiadać bardzo wolno (nawet >5 sekund). Aby zapobiec błędom odświeżania w aplikacjach kalendarzy i nie obciążać źródłowego serwera, Worker używa bazy **Cloudflare KV** (`EKOSYSTEM_CACHE`) do buforowania odpowiedzi przez 24 godziny (z obsługą stale-while-revalidate, globalnego circuit breakera w KV oraz per-lokalizacyjnego limitu cold-missów przez `ratelimits` w `wrangler.jsonc`).
 - Środowisko lokalne (`npm run dev`) automatycznie emuluje bazę KV.
-- Gdybyś przenosił projekt do nowej przestrzeni Cloudflare, musisz utworzyć nową bazę poleceniem `npx wrangler kv:namespace create EKOSYSTEM_CACHE` i zaktualizować pole `id` w pliku `wrangler.jsonc`.
+- Gdybyś przenosił projekt do nowej przestrzeni Cloudflare, utwórz nową bazę poleceniem `npx wrangler kv:namespace create EKOSYSTEM_CACHE`, zaktualizuj pole `id` w pliku `wrangler.jsonc` i upewnij się, że wartości `namespace_id` (`1001` / `1002`) w sekcji `ratelimits` nie kolidują z innymi Workerami na tym samym koncie.
 
-### 2. Zależność od API Ekosystemu
-Worker działa jako proxy wysyłające POST na adres `https://ekosystem.wroc.pl/wp-admin/admin-ajax.php`. Zwracane przez nich dane to JSON zawierający surowy kod HTML (tabela z terminami), który następnie "wyciągamy" za pomocą wyrażeń regularnych. 
+### 2. Zależność od strony ekosystem.wroc.pl
+Worker wysyła żądanie POST na nieudokumentowany wewnętrzny endpoint formularza WordPress `https://ekosystem.wroc.pl/wp-admin/admin-ajax.php`. Zwracane dane to JSON zawierający surowy kod HTML (tabela z terminami), który następnie parsujemy za pomocą wyrażeń regularnych.
 **Uwaga:** Jeśli Ekosystem kiedykolwiek zmieni strukturę swojej strony/tabeli, funkcja `parseEkosystemHtml` w pliku `src/index.ts` przestanie znajdować daty i będzie wymagała przepisania!
 
 ### 3. Znanane Bugi – Google Calendar

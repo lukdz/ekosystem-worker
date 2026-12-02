@@ -10,6 +10,24 @@
       "preview_id": "YOUR_PREVIEW_KV_NAMESPACE_ID"
     }
   ],
+  "ratelimits": [
+    {
+      "name": "COLD_MISS_IP_LIMITER",
+      "namespace_id": "1001",
+      "simple": {
+        "limit": 3,
+        "period": 60
+      }
+    },
+    {
+      "name": "COLD_MISS_GLOBAL_LIMITER",
+      "namespace_id": "1002",
+      "simple": {
+        "limit": 10,
+        "period": 60
+      }
+    }
+  ],
   "assets": {
     "directory": "./public/"
   },

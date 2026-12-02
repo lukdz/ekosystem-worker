@@ -3,9 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kalendarz Wywozu Odpadów - Ekosystem Wrocław</title>
+    <title>Kalendarz Wywozu Odpadów – Wrocław (nieoficjalny)</title>
     <link rel="icon" href="/logo.png">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
             --primary: #2e7d32;
@@ -29,7 +28,7 @@
         }
 
         body {
-            font-family: 'Inter', sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', sans-serif;
             margin: 0;
             padding: 0;
             background: var(--bg-color);
@@ -299,21 +298,34 @@
             transform: translateY(-2px);
             opacity: 0.9;
         }
+
+        .footer-note {
+            margin-top: 2rem;
+            padding-top: 1.25rem;
+            border-top: 1px solid var(--border);
+            font-size: 0.82rem;
+            line-height: 1.5;
+            color: var(--text-muted);
+        }
+
+        .footer-note a {
+            color: var(--primary);
+        }
     </style>
 </head>
 <body>
 
     <div class="container">
         <div style="text-align: center; margin-bottom: 1.5rem;">
-            <img src="/logo.png" alt="Ekosystem Calendar Logo" style="width: 120px; height: 120px; border-radius: 1rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+            <img src="/logo.png" alt="Logo kalendarza wywozu odpadów" style="width: 120px; height: 120px; border-radius: 1rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
         </div>
-        <h1 style="text-align: center;">Kalendarz Wywozu Odpadów</h1>
+        <h1 style="text-align: center;">Kalendarz Wywozu Odpadów – Wrocław</h1>
         <p style="margin-bottom: 1.5rem; font-size: 1.05rem; line-height: 1.5;">
-            Zapomnij o sprawdzaniu papierowych harmonogramów! Zintegruj wywóz odpadów z oficjalnym systemem Wrocławia bezpośrednio ze swoim ulubionym kalendarzem w kilka sekund.
+            Nieoficjalne narzędzie, które zamienia publiczny harmonogram wywozu odpadów dla Wrocławia w subskrypcję kalendarza (.ics) gotową do dodania w kilka sekund.
         </p>
         <div style="background: rgba(46, 125, 50, 0.05); border: 1px solid var(--border); border-radius: 0.5rem; padding: 1.25rem; margin-bottom: 2rem; text-align: left;">
             <ul style="margin: 0; padding-left: 1.25rem; color: var(--text-muted); font-size: 0.95rem;">
-                <li style="margin-bottom: 0.5rem;"><strong>Zawsze aktualne:</strong> Dane pobierane na bieżąco ze strony wrocławskiego Ekosystemu.</li>
+                <li style="margin-bottom: 0.5rem;"><strong>Automatyczne odświeżanie:</strong> Harmonogram jest buforowany i odświeżany cyklicznie (ok. raz na 24h) na podstawie danych z ekosystem.wroc.pl.</li>
                 <li style="margin-bottom: 0.5rem;"><strong>Własne powiadomienia:</strong> Ustaw przypomnienia (np. w przeddzień wywozu).</li>
                 <li style="margin-bottom: 0;"><strong>Brak dodatkowych apek:</strong> Działa natywnie w Apple Calendar, Google Calendar i Outlooku.</li>
             </ul>
@@ -321,9 +333,9 @@
 
         <div class="step">
             <h2><span>1</span> Znajdź swój adres</h2>
-            <p>Otwórz oficjalną stronę Ekosystemu, wyszukaj swoją ulicę i numer domu, a następnie <strong>skopiuj link</strong>, który pojawi się w zielonej ramce.</p>
-            <a href="https://ekosystem.wroc.pl/gospodarowanie-odpadami/harmonogram-wywozu-odpadow/#:~:text=pojemniki%20z%20odpadami.-,NAZWA%20ULICY,-Obowi%C4%85zki%20zarz%C4%85dc%C3%B3w%2C%20w%C5%82a%C5%9Bcicieli" target="_blank" class="btn-external">
-                Otwórz stronę Ekosystem ↗
+            <p>Otwórz stronę ekosystem.wroc.pl, wyszukaj swoją ulicę i numer domu, a następnie <strong>skopiuj link</strong>, który pojawi się w zielonej ramce.</p>
+            <a href="https://ekosystem.wroc.pl/gospodarowanie-odpadami/harmonogram-wywozu-odpadow/#:~:text=pojemniki%20z%20odpadami.-,NAZWA%20ULICY,-Obowi%C4%85zki%20zarz%C4%85dc%C3%B3w%2C%20w%C5%82a%C5%9Bcicieli" target="_blank" rel="noopener noreferrer" class="btn-external">
+                Otwórz harmonogram na ekosystem.wroc.pl ↗
             </a>
         </div>
 
@@ -405,7 +417,7 @@
                     <li>Kliknij przycisk, aby dodać kalendarz do swojego konta Google.</li>
                     <li><strong>Powiadomienia (W przeglądarce):</strong> Google ignoruje alarmy z zewnętrznych kalendarzy! Wejdź w <em>Ustawienia</em> na kalendarzu w przeglądarce i dodaj własne <strong>Powiadomienia o wydarzeniach</strong>.</li>
                     <li><strong>Telefon (Android):</strong> Nowe subskrypcje są domyślnie ukryte w telefonie. Otwórz aplikację Google Calendar > Menu > Ustawienia > Pokaż więcej. Znajdź nowo dodany kalendarz i włącz <strong>Synchronizuj</strong>.</li>
-                    <li><strong>Aplikacje na Mac/PC:</strong> Aby kalendarz pojawił się w zewnętrznych aplikacjach pocztowych połączonych z GMailem, zaznacz ten kalendarz na ukrytej stronie: <a href="https://calendar.google.com/calendar/syncselect" target="_blank">Ustawienia Sync Google</a>.</li>
+                    <li><strong>Aplikacje na Mac/PC:</strong> Aby kalendarz pojawił się w zewnętrznych aplikacjach pocztowych połączonych z GMailem, zaznacz ten kalendarz na ukrytej stronie: <a href="https://calendar.google.com/calendar/syncselect" target="_blank" rel="noopener noreferrer">Ustawienia Sync Google</a>.</li>
                 </ol>
             </div>
 
@@ -431,12 +443,20 @@
                     <li><strong>Mac:</strong> W otwartej aplikacji Kalendarz kliknij: <em>Plik > Nowa subskrypcja kalendarza</em> i wklej URL. <strong>Ważne:</strong> Ustaw auto-odświeżanie na <em>Codziennie</em> i odznacz <em>Ignoruj alerty</em>.</li>
                 </ul>
                 <ul id="manual-instr-google" class="hidden">
-                    <li>Otwórz <a href="https://calendar.google.com" target="_blank">calendar.google.com</a>, po lewej w sekcji "Inne kalendarze" kliknij <strong>+</strong>, wybierz <strong>Z adresu URL</strong> i wklej powyższy link.</li>
+                    <li>Otwórz <a href="https://calendar.google.com" target="_blank" rel="noopener noreferrer">calendar.google.com</a>, po lewej w sekcji "Inne kalendarze" kliknij <strong>+</strong>, wybierz <strong>Z adresu URL</strong> i wklej powyższy link.</li>
                     <li><strong>Powiadomienia:</strong> Google domyślnie ignoruje zewnętrzne alarmy. Wejdź w <em>Ustawienia</em> kalendarza na stronie i dodaj własne <strong>Powiadomienia o wydarzeniach</strong>.</li>
                     <li><strong>Telefon (Android):</strong> Otwórz aplikację Google Calendar > Ustawienia > Pokaż więcej. Znajdź nowo dodany kalendarz i włącz <strong>Synchronizuj</strong>.</li>
                 </ul>
             </div>
         </div>
+
+        <footer class="footer-note">
+            <strong>Narzędzie nieoficjalne</strong> – projekt niezależny, niepowiązany z Ekosystem Sp. z o.o.
+            Dane o terminach pochodzą z publicznego harmonogramu na stronie
+            <a href="https://ekosystem.wroc.pl/gospodarowanie-odpadami/harmonogram-wywozu-odpadow/" target="_blank" rel="noopener noreferrer">ekosystem.wroc.pl</a>
+            i są automatycznie przetwarzane do formatu iCalendar (.ics) z buforowaniem (ok. 24h).
+            Autor nie gwarantuje poprawności ani aktualności danych – w razie wątpliwości sprawdź aktualny harmonogram bezpośrednio na stronie źródłowej; korzystasz z kalendarza na własną odpowiedzialność.
+        </footer>
     </div>
 
     <script>
@@ -567,7 +587,7 @@
 
             // Google Calendar
             const gcalUrl = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcalUrl)}`;
-            btnGoogle.onclick = () => window.open(gcalUrl, '_blank');
+            btnGoogle.onclick = () => window.open(gcalUrl, '_blank', 'noopener,noreferrer');
 
             // Copy Link
             btnCopy.onclick = () => {

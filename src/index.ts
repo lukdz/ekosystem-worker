@@ -2,7 +2,17 @@ import html from './index.html';
 
 export interface Env {
   EKOSYSTEM_CACHE: KVNamespace;
+  COLD_MISS_IP_LIMITER?: RateLimit;
+  COLD_MISS_GLOBAL_LIMITER?: RateLimit;
 }
+
+const HTML_SECURITY_HEADERS: Record<string, string> = {
+  'Content-Type': 'text/html; charset=utf-8',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'Content-Security-Policy':
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none';"
+};
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -10,21 +20,30 @@ export default {
 
     if (url.pathname === '/') {
       if (request.method !== 'GET' && request.method !== 'HEAD') {
-        return new Response('Method Not Allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
+        return new Response('Method Not Allowed', {
+          status: 405,
+          headers: { Allow: 'GET, HEAD', 'X-Content-Type-Options': 'nosniff' }
+        });
       }
       return new Response(request.method === 'HEAD' ? null : html, {
-        headers: { 'Content-Type': 'text/html; charset=utf-8' }
+        headers: HTML_SECURITY_HEADERS
       });
     }
 
     if (url.pathname === '/calendar.ics') {
       if (request.method !== 'GET' && request.method !== 'HEAD') {
-        return new Response('Method Not Allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
+        return new Response('Method Not Allowed', {
+          status: 405,
+          headers: { Allow: 'GET, HEAD', 'X-Content-Type-Options': 'nosniff' }
+        });
       }
       return handleCalendarRequest(request, env, ctx);
     }
 
-    return new Response('Not found', { status: 404 });
+    return new Response('Not found', {
+      status: 404,
+      headers: { 'X-Content-Type-Options': 'nosniff' }
+    });
   },
 };
 
@@ -64,9 +83,14 @@ type ParseResult =
 
 type UpstreamFetchResult =
   | { ok: true; rawJson: string; events: ParsedWasteEvent[]; fetchedAt: number }
-  | { ok: false; reason: string; status?: number };
+  | { ok: false; reason: string; status?: number; retryAfterSeconds?: number };
 
 type KvReadResult<T> = { ok: true; value: T } | { ok: false };
+
+const UPSTREAM_USER_AGENT = 'WroclawWasteCalendar/1.0 (+https://github.com/lukdz/ekosystem-worker)';
+const ICS_PRODID = '-//lukdz//Wroclaw Waste Calendar//PL';
+const ICS_CALNAME = 'Wywóz Śmieci (Wrocław)';
+const ICS_UID_DOMAIN = 'ekosystem-worker.lukdz.github.io';
 
 const CACHE_FRESH_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 // Stale entries are retained for 30 days from the last successful fetch (not extended on stale reads)
@@ -78,6 +102,9 @@ const PARTIAL_ACCEPT_AFTER_MS = 72 * 60 * 60 * 1000; // Accept consistent partia
 const NEG_KV_TTL_SECONDS = 7 * 24 * 60 * 60;
 const IN_FLIGHT_LEASE_SECONDS = 60; // KV minimum TTL for pre-fetch lease
 const KV_OUTAGE_RETRY_AFTER_SECONDS = 300;
+const COLD_MISS_RATE_LIMIT_RETRY_AFTER_SECONDS = 60;
+const RETRY_AFTER_MIN_SECONDS = 60;
+const RETRY_AFTER_MAX_SECONDS = 24 * 60 * 60;
 const UPSTREAM_TIMEOUT_MS = 15_000;
 
 // Exponential backoff ladders (seconds)
@@ -98,6 +125,7 @@ const VALID_ALARM_RE = /^[+-]?P(?:\d+W|\d+D(?:T(?:\d+H(?:\d+M(?:\d+S)?)?|\d+M(?:
 
 // Transient in-isolate promise coalescing map (always cleaned up in finally)
 const inFlightFetches = new Map<string, Promise<UpstreamFetchResult>>();
+let warnedMissingRateLimiters = false;
 
 const WARSAW_DATE_FORMATTER = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Europe/Warsaw',
@@ -135,15 +163,39 @@ function getBackoffSeconds(
   return applyJitter(ladder[idx]);
 }
 
+function isRateLimitOrBlockStatus(status: number | undefined): boolean {
+  return status === 429 || status === 403;
+}
+
+function parseRetryAfterSeconds(header: string | null, nowMs: number = Date.now()): number | undefined {
+  if (!header) return undefined;
+  const trimmed = header.trim();
+  if (!trimmed) return undefined;
+
+  if (/^\d+$/.test(trimmed)) {
+    const seconds = Number.parseInt(trimmed, 10);
+    if (!Number.isFinite(seconds)) return undefined;
+    return Math.min(RETRY_AFTER_MAX_SECONDS, Math.max(RETRY_AFTER_MIN_SECONDS, seconds));
+  }
+
+  const parsedMs = Date.parse(trimmed);
+  if (!Number.isNaN(parsedMs)) {
+    const deltaSeconds = Math.ceil((parsedMs - nowMs) / 1000);
+    return Math.min(RETRY_AFTER_MAX_SECONDS, Math.max(RETRY_AFTER_MIN_SECONDS, deltaSeconds));
+  }
+
+  return undefined;
+}
+
 function isSystemicUpstreamFailure(
   reason: string,
   status: number | undefined,
   isKnownGoodAddress: boolean
 ): boolean {
-  // 5xx, timeouts, network/body errors, and broken WordPress HTML/non-JSON responses
-  // always indicate an upstream outage (never 4xx client errors).
+  // 5xx, 429/403 (throttling/WAF block), timeouts, network/body errors, and broken WordPress HTML/non-JSON
+  // responses indicate a systemic upstream condition (never generic 4xx like 400/404).
   if (reason === 'upstream_http_error') {
-    return status === undefined || status >= 500;
+    return status === undefined || status >= 500 || isRateLimitOrBlockStatus(status);
   }
   if (
     reason === 'upstream_timeout' ||
@@ -186,7 +238,7 @@ async function fetchUpstreamScheduleOnce(idNumeru: string, idUlicy: string): Pro
         method: 'POST',
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-          'User-Agent': 'CloudflareWorker-CalendarSync/1.0'
+          'User-Agent': UPSTREAM_USER_AGENT
         },
         body: formData.toString(),
         signal: controller.signal
@@ -200,7 +252,8 @@ async function fetchUpstreamScheduleOnce(idNumeru: string, idUlicy: string): Pro
 
     status = apiRes.status;
     if (!apiRes.ok) {
-      return { ok: false, reason: 'upstream_http_error', status };
+      const retryAfterSeconds = parseRetryAfterSeconds(apiRes.headers.get('Retry-After'));
+      return { ok: false, reason: 'upstream_http_error', status, retryAfterSeconds };
     }
 
     try {
@@ -339,7 +392,8 @@ async function recordGlobalBreakerFailure(
   kv: KVNamespace,
   cacheKey: string,
   wasCanaryAttempt: boolean,
-  nowMs: number
+  nowMs: number,
+  options?: { immediateTrip?: boolean; minDelaySeconds?: number }
 ): Promise<void> {
   // Re-read latest breaker state right before writing so slow requests cannot clobber
   // a breaker that another request already opened during the 5-15s upstream flight.
@@ -351,17 +405,20 @@ async function recordGlobalBreakerFailure(
   let recentKeys = latest?.recentKeys ? [...latest.recentKeys] : [];
   let failures = latest?.failures ?? 0;
   let openUntil = latest?.openUntil ?? 0;
+  let appliedDelaySec = 0;
 
   if (isOpenOrHalfOpen) {
     // Canary probe failed (or another request already tripped it): escalate without ever lowering openUntil
     failures = Math.max(1, failures + 1);
-    const delaySec = getBackoffSecondsFromLadder(BREAKER_BACKOFF_SECONDS, failures);
-    openUntil = Math.max(openUntil, nowMs + delaySec * 1000);
+    const ladderDelaySec = getBackoffSecondsFromLadder(BREAKER_BACKOFF_SECONDS, failures);
+    appliedDelaySec = Math.max(ladderDelaySec, options?.minDelaySeconds ?? 0);
+    openUntil = Math.max(openUntil, nowMs + appliedDelaySec * 1000);
     console.warn(JSON.stringify({
       event: 'global_breaker_extended',
       cacheKey,
       failures,
-      delaySec
+      delaySec: appliedDelaySec,
+      immediateTrip: Boolean(options?.immediateTrip)
     }));
   } else {
     if (nowMs - windowStart > BREAKER_WINDOW_MS) {
@@ -371,14 +428,16 @@ async function recordGlobalBreakerFailure(
     if (!recentKeys.includes(cacheKey)) {
       recentKeys.push(cacheKey);
     }
-    if (recentKeys.length >= BREAKER_THRESHOLD_KEYS) {
+    if (options?.immediateTrip || recentKeys.length >= BREAKER_THRESHOLD_KEYS) {
       failures = 1;
-      const delaySec = getBackoffSecondsFromLadder(BREAKER_BACKOFF_SECONDS, failures);
-      openUntil = Math.max(openUntil, nowMs + delaySec * 1000);
+      const ladderDelaySec = getBackoffSecondsFromLadder(BREAKER_BACKOFF_SECONDS, failures);
+      appliedDelaySec = Math.max(ladderDelaySec, options?.minDelaySeconds ?? 0);
+      openUntil = Math.max(openUntil, nowMs + appliedDelaySec * 1000);
       console.warn(JSON.stringify({
         event: 'global_breaker_opened',
         recentKeysCount: recentKeys.length,
-        delaySec
+        delaySec: appliedDelaySec,
+        immediateTrip: Boolean(options?.immediateTrip)
       }));
     }
   }
@@ -390,8 +449,11 @@ async function recordGlobalBreakerFailure(
     openUntil
   };
 
+  const remainingOpenSec = openUntil > nowMs ? Math.ceil((openUntil - nowMs) / 1000) : 0;
+  const ttlSeconds = Math.max(BREAKER_KV_TTL_SECONDS, remainingOpenSec + 3600);
+
   await safeKvPut(kv, BREAKER_KEY, JSON.stringify(nextState), {
-    expirationTtl: BREAKER_KV_TTL_SECONDS
+    expirationTtl: ttlSeconds
   });
 }
 
@@ -540,7 +602,10 @@ async function refreshInBackground(
       : upstream.reason === 'upstream_empty_result' || upstream.reason === 'no_events_parsed'
         ? 'empty'
         : 'transient';
-    const delaySec = getBackoffSeconds(backoffKind, failures);
+    const delaySec = Math.max(
+      getBackoffSeconds(backoffKind, failures),
+      upstream.retryAfterSeconds ?? 0
+    );
     const nextBackoff: BackoffState = {
       failures,
       reason: upstream.reason,
@@ -551,9 +616,12 @@ async function refreshInBackground(
       expirationTtl: NEG_KV_TTL_SECONDS
     });
     if (isSystemicUpstreamFailure(upstream.reason, upstream.status, true)) {
-      await recordGlobalBreakerFailure(env.EKOSYSTEM_CACHE, cacheKey, wasCanaryAttempt, doneMs);
+      await recordGlobalBreakerFailure(env.EKOSYSTEM_CACHE, cacheKey, wasCanaryAttempt, doneMs, {
+        immediateTrip: isRateLimitOrBlockStatus(upstream.status),
+        minDelaySeconds: upstream.retryAfterSeconds
+      });
     } else if (wasCanaryAttempt) {
-      // Non-systemic response (e.g. 4xx) proves upstream is reachable -> close half-open breaker
+      // Non-systemic response (e.g. 400/404) proves upstream is reachable -> close half-open breaker
       await safeKvDelete(env.EKOSYSTEM_CACHE, BREAKER_KEY);
     }
     console.warn(JSON.stringify({
@@ -561,20 +629,25 @@ async function refreshInBackground(
       cacheKey,
       reason: upstream.reason,
       upstreamStatus: upstream.status,
+      retryAfterSeconds: upstream.retryAfterSeconds,
       failures,
       nextRetrySec: delaySec
     }));
   }
 }
 
-async function computeEtag(content: string): Promise<string> {
+async function computeShortHash(content: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', UTF8_ENCODER.encode(content));
   const bytes = new Uint8Array(digest);
   let hex = '';
   for (let i = 0; i < 8; i++) {
     hex += bytes[i].toString(16).padStart(2, '0');
   }
-  return `"${hex}"`;
+  return hex;
+}
+
+async function computeEtag(content: string): Promise<string> {
+  return `"${await computeShortHash(content)}"`;
 }
 
 function matchesIfNoneMatch(header: string | null, etag: string): boolean {
@@ -601,9 +674,48 @@ function buildServiceUnavailable(retryAfterSeconds: number): Response {
     status: 503,
     headers: {
       'Retry-After': String(Math.max(60, Math.round(retryAfterSeconds))),
-      'Cache-Control': 'no-cache, no-store, must-revalidate'
+      'Cache-Control': 'no-cache, no-store, must-revalidate',
+      'X-Content-Type-Options': 'nosniff'
     }
   });
+}
+
+async function checkColdMissRateLimit(
+  request: Request,
+  env: Env
+): Promise<{ allowed: boolean; scope?: 'ip' | 'location' | 'error' }> {
+  if ((!env.COLD_MISS_IP_LIMITER || !env.COLD_MISS_GLOBAL_LIMITER) && !warnedMissingRateLimiters) {
+    warnedMissingRateLimiters = true;
+    console.warn(JSON.stringify({
+      event: 'cold_miss_rate_limiters_missing',
+      hasIpLimiter: Boolean(env.COLD_MISS_IP_LIMITER),
+      hasLocationLimiter: Boolean(env.COLD_MISS_GLOBAL_LIMITER)
+    }));
+  }
+
+  try {
+    if (env.COLD_MISS_IP_LIMITER) {
+      const clientIp = request.headers.get('CF-Connecting-IP')?.trim() || 'unknown';
+      const ipOutcome = await env.COLD_MISS_IP_LIMITER.limit({ key: `ip:${clientIp}` });
+      if (!ipOutcome.success) {
+        return { allowed: false, scope: 'ip' };
+      }
+    }
+    if (env.COLD_MISS_GLOBAL_LIMITER) {
+      const locationOutcome = await env.COLD_MISS_GLOBAL_LIMITER.limit({ key: 'location' });
+      if (!locationOutcome.success) {
+        return { allowed: false, scope: 'location' };
+      }
+    }
+    return { allowed: true };
+  } catch (err) {
+    console.error(JSON.stringify({
+      event: 'cold_miss_rate_limit_error',
+      error: err instanceof Error ? err.message : String(err)
+    }));
+    // Fail closed so a limiter error never turns into unbounded upstream traffic
+    return { allowed: false, scope: 'error' };
+  }
 }
 
 async function handleCalendarRequest(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -612,11 +724,17 @@ async function handleCalendarRequest(request: Request, env: Env, ctx: ExecutionC
   const idUlicy = url.searchParams.get('id_ulicy')?.trim();
 
   if (!idNumeru || !idUlicy) {
-    return new Response('Missing id_numeru or id_ulicy', { status: 400 });
+    return new Response('Missing id_numeru or id_ulicy', {
+      status: 400,
+      headers: { 'X-Content-Type-Options': 'nosniff' }
+    });
   }
 
   if (!VALID_ID_RE.test(idNumeru) || !VALID_ID_RE.test(idUlicy)) {
-    return new Response('Invalid id_numeru or id_ulicy', { status: 400 });
+    return new Response('Invalid id_numeru or id_ulicy', {
+      status: 400,
+      headers: { 'X-Content-Type-Options': 'nosniff' }
+    });
   }
 
   let typesParam = url.searchParams.get('types') || 'papier,zmieszane,bio,tworzywa,szklo';
@@ -684,7 +802,8 @@ async function handleCalendarRequest(request: Request, env: Env, ctx: ExecutionC
         return buildServiceUnavailable(IN_FLIGHT_LEASE_SECONDS);
       }
     } else {
-      // Respect global circuit breaker & per-key negative backoff (fail closed if KV reads error)
+      // Respect global circuit breaker & per-key negative backoff first (fail closed if KV reads error)
+      // so blocked or backed-off requests never consume per-location cold-miss rate limit budget.
       const breakerCheck = await checkGlobalBreaker(env.EKOSYSTEM_CACHE, nowMs);
       if (breakerCheck.kvFailed) {
         return buildServiceUnavailable(KV_OUTAGE_RETRY_AFTER_SECONDS);
@@ -713,6 +832,18 @@ async function handleCalendarRequest(request: Request, env: Env, ctx: ExecutionC
           retryAfterSeconds: retryAfter
         }));
         return buildServiceUnavailable(retryAfter);
+      }
+
+      // Zero-KV-write per-location cold-miss rate cap (per-IP first, then per-location) checked
+      // immediately before KV lease writes and upstream fetches; the KV circuit breaker is global.
+      const rateLimit = await checkColdMissRateLimit(request, env);
+      if (!rateLimit.allowed) {
+        console.warn(JSON.stringify({
+          event: 'cold_miss_rate_limited',
+          cacheKey,
+          scope: rateLimit.scope
+        }));
+        return buildServiceUnavailable(COLD_MISS_RATE_LIMIT_RETRY_AFTER_SECONDS);
       }
 
       const wasCanaryAttempt = breakerCheck.breaker !== null && breakerCheck.breaker.openUntil > 0;
@@ -757,7 +888,10 @@ async function handleCalendarRequest(request: Request, env: Env, ctx: ExecutionC
           upstream.reason === 'upstream_empty_result' || upstream.reason === 'no_events_parsed'
             ? 'empty'
             : 'transient';
-        const delaySec = getBackoffSeconds(backoffKind, failures);
+        const delaySec = Math.max(
+          getBackoffSeconds(backoffKind, failures),
+          upstream.retryAfterSeconds ?? 0
+        );
         const nextBackoff: BackoffState = {
           failures,
           reason: upstream.reason,
@@ -771,9 +905,12 @@ async function handleCalendarRequest(request: Request, env: Env, ctx: ExecutionC
             });
             // Cold-miss empty results (e.g., invalid/non-existent IDs) must NEVER trip or extend the global breaker
             if (isSystemicUpstreamFailure(upstream.reason, upstream.status, false)) {
-              await recordGlobalBreakerFailure(env.EKOSYSTEM_CACHE, cacheKey, wasCanaryAttempt, doneMs);
+              await recordGlobalBreakerFailure(env.EKOSYSTEM_CACHE, cacheKey, wasCanaryAttempt, doneMs, {
+                immediateTrip: isRateLimitOrBlockStatus(upstream.status),
+                minDelaySeconds: upstream.retryAfterSeconds
+              });
             } else if (wasCanaryAttempt) {
-              // Valid JSON empty response or 4xx proves upstream is reachable -> close half-open breaker
+              // Valid JSON empty response or non-blocking 4xx (e.g. 400/404) proves upstream is reachable -> close half-open breaker
               await safeKvDelete(env.EKOSYSTEM_CACHE, BREAKER_KEY);
             }
           })()
@@ -783,6 +920,7 @@ async function handleCalendarRequest(request: Request, env: Env, ctx: ExecutionC
           cacheKey,
           reason: upstream.reason,
           upstreamStatus: upstream.status,
+          retryAfterSeconds: upstream.retryAfterSeconds,
           failures,
           nextRetrySec: delaySec
         }));
@@ -812,8 +950,6 @@ async function handleCalendarRequest(request: Request, env: Env, ctx: ExecutionC
     !events.some(e => e.date >= todayLocal)
   ) {
     staleNotice = {
-      idNumeru,
-      idUlicy,
       date: todayLocal,
       lastUpdatedDate: getWarsawIsoDate(responseFetchedAt)
     };
@@ -827,13 +963,19 @@ async function handleCalendarRequest(request: Request, env: Env, ctx: ExecutionC
     : responseFetchedAt;
   const dtstampDate = new Date(effectiveTimestampMs ?? nowMs);
 
-  const icsString = generateIcs(events, alarm, combine, dtstampDate, staleNotice);
+  const addressHash = await computeShortHash(cacheKey);
+  const lastUpdatedDate = responseFetchedAt !== null ? getWarsawIsoDate(responseFetchedAt) : null;
+  const icsString = generateIcs(
+    events,
+    { addressHash, alarm, combine, dtstampDate, lastUpdatedDate, staleNotice }
+  );
   const etag = await computeEtag(icsString);
 
   const headers: Record<string, string> = {
     'Content-Type': 'text/calendar; charset=utf-8',
     'Content-Disposition': 'attachment; filename="harmonogram.ics"',
     'Cache-Control': 'no-cache, must-revalidate',
+    'X-Content-Type-Options': 'nosniff',
     'ETag': etag,
     'X-Cache-Status': cacheStatus
   };
@@ -860,8 +1002,6 @@ async function handleCalendarRequest(request: Request, env: Env, ctx: ExecutionC
 }
 
 interface StaleNotice {
-  idNumeru: string;
-  idUlicy: string;
   date: string;
   lastUpdatedDate: string;
 }
@@ -915,6 +1055,7 @@ function parseEkosystemHtml(rawJson: string): ParseResult {
   }
 
   const events: ParsedWasteEvent[] = [];
+  const seenEvents = new Set<string>();
   // Split by header rows (supports extra classes/attributes on <tr class="head ...">)
   const blocks = payload.link.split(/<tr\b[^>]*\bclass=["'][^"']*\bhead\b[^"']*["'][^>]*>/i);
   for (const block of blocks) {
@@ -931,7 +1072,11 @@ function parseEkosystemHtml(rawJson: string): ParseResult {
     for (const tdMatch of tdMatches) {
       const dateStr = tdMatch[1].trim(); // expected format: YYYY-MM-DD
       if (isValidIsoDate(dateStr)) {
-        events.push({ categoryKey, type: formatted.type, emoji: formatted.emoji, date: dateStr });
+        const dedupeKey = `${dateStr}|${categoryKey}`;
+        if (!seenEvents.has(dedupeKey)) {
+          seenEvents.add(dedupeKey);
+          events.push({ categoryKey, type: formatted.type, emoji: formatted.emoji, date: dateStr });
+        }
       }
     }
   }
@@ -943,8 +1088,20 @@ function parseEkosystemHtml(rawJson: string): ParseResult {
   return { ok: true, events };
 }
 
-function groupEventsByDate(events: WasteEvent[]): WasteEvent[] {
-  const grouped = new Map<string, WasteEvent[]>();
+function toAsciiSlug(value: string): string {
+  const ascii = value
+    .replace(/ł/g, 'l')
+    .replace(/Ł/g, 'l')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return ascii || 'odpady';
+}
+
+function groupEventsByDate(events: ParsedWasteEvent[]): ParsedWasteEvent[] {
+  const grouped = new Map<string, ParsedWasteEvent[]>();
   for (const event of events) {
     if (!grouped.has(event.date)) {
       grouped.set(event.date, []);
@@ -952,10 +1109,14 @@ function groupEventsByDate(events: WasteEvent[]): WasteEvent[] {
     grouped.get(event.date)!.push(event);
   }
 
-  const combinedEvents: WasteEvent[] = [];
+  const combinedEvents: ParsedWasteEvent[] = [];
   for (const [date, dateEvents] of grouped.entries()) {
+    const sortedKeySlug = [...new Set(dateEvents.map(e => toAsciiSlug(e.categoryKey)))].sort().join('+');
     if (dateEvents.length === 1) {
-      combinedEvents.push(dateEvents[0]);
+      combinedEvents.push({
+        ...dateEvents[0],
+        categoryKey: `combined-${sortedKeySlug}`
+      });
     } else {
       const emojis = dateEvents.map(e => e.emoji).join('');
       const types = dateEvents.map(e => e.type);
@@ -967,6 +1128,7 @@ function groupEventsByDate(events: WasteEvent[]): WasteEvent[] {
       const combinedTypeStr = lowercased.join(', ') + ' i ' + last;
 
       combinedEvents.push({
+        categoryKey: `combined-${sortedKeySlug}`,
         type: combinedTypeStr,
         emoji: emojis,
         date: date
@@ -1065,13 +1227,24 @@ function nextUtcDateCompact(isoDate: string): string {
     .replace(/-/g, '');
 }
 
-function generateIcs(
-  events: WasteEvent[],
-  alarm: string | null,
-  combine: boolean = false,
-  dtstampDate: Date = new Date(),
-  staleNotice: StaleNotice | null = null
-): string {
+interface GenerateIcsOptions {
+  addressHash: string;
+  alarm: string | null;
+  combine?: boolean;
+  dtstampDate?: Date;
+  lastUpdatedDate?: string | null;
+  staleNotice?: StaleNotice | null;
+}
+
+function generateIcs(events: ParsedWasteEvent[], options: GenerateIcsOptions): string {
+  const {
+    addressHash,
+    alarm,
+    combine = false,
+    dtstampDate = new Date(),
+    lastUpdatedDate = null,
+    staleNotice = null
+  } = options;
   const dtstamp = dtstampDate.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
 
   let processedEvents = events;
@@ -1079,13 +1252,19 @@ function generateIcs(
     processedEvents = groupEventsByDate(events);
   }
 
+  const updatedSuffix = lastUpdatedDate ? ` Ostatnia aktualizacja danych: ${lastUpdatedDate}.` : '';
+  const calDesc = escapeIcsText(
+    `Nieoficjalny kalendarz wywozu odpadów dla Wrocławia na podstawie publicznych danych z ekosystem.wroc.pl (przetworzonych do formatu ICS).${updatedSuffix} Narzędzie niezależne, niepowiązane z Ekosystem Sp. z o.o.`
+  );
+
   const lines: string[] = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Ekosystem//Harmonogram Wywozu//PL',
+    `PRODID:${ICS_PRODID}`,
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
-    'X-WR-CALNAME:Wywóz Śmieci (Ekosystem)',
+    `X-WR-CALNAME:${ICS_CALNAME}`,
+    `X-WR-CALDESC:${calDesc}`,
     'X-PUBLISHED-TTL:PT12H',
     'REFRESH-INTERVAL;VALUE=DURATION:PT12H',
   ];
@@ -1094,7 +1273,11 @@ function generateIcs(
     const dtstart = event.date.replace(/-/g, '');
     const dtend = nextUtcDateCompact(event.date);
 
-    const uid = `${dtstart}-${event.type.toLowerCase().replace(/[^a-z0-9]/g, '')}@ekosystem.wroc.pl`;
+    // Combine-mode keys may contain '+', which is safe and unambiguous in RFC 5545 UID TEXT
+    const keySlug = event.categoryKey.startsWith('combined-')
+      ? event.categoryKey
+      : toAsciiSlug(event.categoryKey);
+    const uid = `${addressHash}-${dtstart}-${keySlug}@${ICS_UID_DOMAIN}`;
     const summaryText = escapeIcsText(`${event.emoji} ${event.type} odbiór`);
     const descriptionText = escapeIcsText(`Zaplanowany odbiór odpadów typu: ${event.type} odbiór`);
 
@@ -1132,7 +1315,7 @@ function generateIcs(
 
     lines.push(
       'BEGIN:VEVENT',
-      `UID:stale-notice-${staleNotice.idNumeru}-${staleNotice.idUlicy}@ekosystem.wroc.pl`,
+      `UID:stale-notice-${addressHash}@${ICS_UID_DOMAIN}`,
       `DTSTAMP:${dtstamp}`,
       `DTSTART;VALUE=DATE:${dtstart}`,
       `DTEND;VALUE=DATE:${dtend}`,
