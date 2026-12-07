@@ -1,0 +1,7 @@
+/app.js
+  Cache-Control: public, max-age=300
+  X-Content-Type-Options: nosniff
+
+/streets.json
+  Cache-Control: public, max-age=86400
+  X-Content-Type-Options: nosniff

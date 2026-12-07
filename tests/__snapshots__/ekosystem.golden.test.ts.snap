@@ -1,0 +1,158 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Legacy /calendar.ics golden regression suite > produces byte-identical RFC 5545 ICS on fresh KV hit (default types) > default-etag 1`] = `""3fdcc93dbf135f6c""`;
+
+exports[`Legacy /calendar.ics golden regression suite > produces byte-identical RFC 5545 ICS on fresh KV hit (default types) > default-ics 1`] = `
+"BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//lukdz//Wroclaw Waste Calendar//PL
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Wywóz Śmieci (Wrocław)
+X-WR-CALDESC:Nieoficjalny kalendarz wywozu odpadów dla Wrocławia na podst
+ awie publicznych danych z ekosystem.wroc.pl (przetworzonych do formatu ICS
+ ). Ostatnia aktualizacja danych: 2026-12-07. Narzędzie niezależne\\, niep
+ owiązane z Ekosystem Sp. z o.o.
+X-PUBLISHED-TTL:PT12H
+REFRESH-INTERVAL;VALUE=DURATION:PT12H
+BEGIN:VEVENT
+UID:8cd9fee39a06a7c1-20261210-papier@ekosystem-worker.lukdz.github.io
+DTSTAMP:20261207T100000Z
+DTSTART;VALUE=DATE:20261210
+DTEND;VALUE=DATE:20261211
+SUMMARY:🔵 Papier odbiór
+DESCRIPTION:Zaplanowany odbiór odpadów typu: Papier odbiór
+END:VEVENT
+BEGIN:VEVENT
+UID:8cd9fee39a06a7c1-20261217-papier@ekosystem-worker.lukdz.github.io
+DTSTAMP:20261207T100000Z
+DTSTART;VALUE=DATE:20261217
+DTEND;VALUE=DATE:20261218
+SUMMARY:🔵 Papier odbiór
+DESCRIPTION:Zaplanowany odbiór odpadów typu: Papier odbiór
+END:VEVENT
+BEGIN:VEVENT
+UID:8cd9fee39a06a7c1-20261210-tworzywa@ekosystem-worker.lukdz.github.io
+DTSTAMP:20261207T100000Z
+DTSTART;VALUE=DATE:20261210
+DTEND;VALUE=DATE:20261211
+SUMMARY:🟡 Tworzywa odbiór
+DESCRIPTION:Zaplanowany odbiór odpadów typu: Tworzywa odbiór
+END:VEVENT
+BEGIN:VEVENT
+UID:8cd9fee39a06a7c1-20261211-zmieszane@ekosystem-worker.lukdz.github.io
+DTSTAMP:20261207T100000Z
+DTSTART;VALUE=DATE:20261211
+DTEND;VALUE=DATE:20261212
+SUMMARY:⚫ Zmieszane odbiór
+DESCRIPTION:Zaplanowany odbiór odpadów typu: Zmieszane odbiór
+END:VEVENT
+BEGIN:VEVENT
+UID:8cd9fee39a06a7c1-20261214-bio@ekosystem-worker.lukdz.github.io
+DTSTAMP:20261207T100000Z
+DTSTART;VALUE=DATE:20261214
+DTEND;VALUE=DATE:20261215
+SUMMARY:🟤 Bio odbiór
+DESCRIPTION:Zaplanowany odbiór odpadów typu: Bio odbiór
+END:VEVENT
+BEGIN:VEVENT
+UID:8cd9fee39a06a7c1-20261221-szklo@ekosystem-worker.lukdz.github.io
+DTSTAMP:20261207T100000Z
+DTSTART;VALUE=DATE:20261221
+DTEND;VALUE=DATE:20261222
+SUMMARY:🟢 Szkło odbiór
+DESCRIPTION:Zaplanowany odbiór odpadów typu: Szkło odbiór
+END:VEVENT
+END:VCALENDAR
+"
+`;
+
+exports[`Legacy /calendar.ics golden regression suite > routes /v1/calendar.ics with hyphen-separated types identically to legacy /calendar.ics > combined-alarm-ics 1`] = `
+"BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//lukdz//Wroclaw Waste Calendar//PL
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Wywóz Śmieci (Wrocław)
+X-WR-CALDESC:Nieoficjalny kalendarz wywozu odpadów dla Wrocławia na podst
+ awie publicznych danych z ekosystem.wroc.pl (przetworzonych do formatu ICS
+ ). Ostatnia aktualizacja danych: 2026-12-07. Narzędzie niezależne\\, niep
+ owiązane z Ekosystem Sp. z o.o.
+X-PUBLISHED-TTL:PT12H
+REFRESH-INTERVAL;VALUE=DURATION:PT12H
+BEGIN:VEVENT
+UID:8cd9fee39a06a7c1-20261210-combined-papier+tworzywa@ekosystem-worker.luk
+ dz.github.io
+DTSTAMP:20261207T100000Z
+DTSTART;VALUE=DATE:20261210
+DTEND;VALUE=DATE:20261211
+SUMMARY:🔵🟡 Papier i tworzywa odbiór
+DESCRIPTION:Zaplanowany odbiór odpadów typu: Papier i tworzywa odbiór
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:🔵🟡 Papier i tworzywa odbiór
+TRIGGER:-PT6H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:8cd9fee39a06a7c1-20261217-combined-papier@ekosystem-worker.lukdz.github
+ .io
+DTSTAMP:20261207T100000Z
+DTSTART;VALUE=DATE:20261217
+DTEND;VALUE=DATE:20261218
+SUMMARY:🔵 Papier odbiór
+DESCRIPTION:Zaplanowany odbiór odpadów typu: Papier odbiór
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:🔵 Papier odbiór
+TRIGGER:-PT6H
+END:VALARM
+END:VEVENT
+END:VCALENDAR
+"
+`;
+
+exports[`Legacy /calendar.ics golden regression suite > supports combine=true, double-encoded Google types (%252C), and VALARM > combined-alarm-ics 1`] = `
+"BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//lukdz//Wroclaw Waste Calendar//PL
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Wywóz Śmieci (Wrocław)
+X-WR-CALDESC:Nieoficjalny kalendarz wywozu odpadów dla Wrocławia na podst
+ awie publicznych danych z ekosystem.wroc.pl (przetworzonych do formatu ICS
+ ). Ostatnia aktualizacja danych: 2026-12-07. Narzędzie niezależne\\, niep
+ owiązane z Ekosystem Sp. z o.o.
+X-PUBLISHED-TTL:PT12H
+REFRESH-INTERVAL;VALUE=DURATION:PT12H
+BEGIN:VEVENT
+UID:8cd9fee39a06a7c1-20261210-combined-papier+tworzywa@ekosystem-worker.luk
+ dz.github.io
+DTSTAMP:20261207T100000Z
+DTSTART;VALUE=DATE:20261210
+DTEND;VALUE=DATE:20261211
+SUMMARY:🔵🟡 Papier i tworzywa odbiór
+DESCRIPTION:Zaplanowany odbiór odpadów typu: Papier i tworzywa odbiór
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:🔵🟡 Papier i tworzywa odbiór
+TRIGGER:-PT6H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:8cd9fee39a06a7c1-20261217-combined-papier@ekosystem-worker.lukdz.github
+ .io
+DTSTAMP:20261207T100000Z
+DTSTART;VALUE=DATE:20261217
+DTEND;VALUE=DATE:20261218
+SUMMARY:🔵 Papier odbiór
+DESCRIPTION:Zaplanowany odbiór odpadów typu: Papier odbiór
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:🔵 Papier odbiór
+TRIGGER:-PT6H
+END:VALARM
+END:VEVENT
+END:VCALENDAR
+"
+`;

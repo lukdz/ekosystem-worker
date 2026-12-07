@@ -3,9 +3,9 @@
   <h1>Ekosystem Worker</h1>
 </div>
 
-This project is an **unofficial** Cloudflare Worker that generates an `.ics` calendar feed for Wrocław's garbage pickup schedule from publicly available data on [ekosystem.wroc.pl](https://ekosystem.wroc.pl/gospodarowanie-odpadami/harmonogram-wywozu-odpadow/).
+This project is an **unofficial** Cloudflare Worker that generates `.ics` calendar feeds for Wrocław's **garbage pickup schedule** ([ekosystem.wroc.pl](https://ekosystem.wroc.pl/gospodarowanie-odpadami/harmonogram-wywozu-odpadow/)) and **planned power & water outages** ([tauron-dystrybucja.pl](https://www.tauron-dystrybucja.pl/wylaczenia) + [geoportal.mpwik.wroc.pl](https://geoportal.mpwik.wroc.pl/portal/apps/webappviewer/index.html?id=2d0dcc6b15c5448ab0d6c360a1eceb70)).
 
-> **Disclaimer:** This is an independent, unofficial tool and is not affiliated with or endorsed by Ekosystem Sp. z o.o. Schedule data is cached and converted into `.ics` format; always verify critical dates on `ekosystem.wroc.pl`.
+> **Disclaimer:** This is an independent, unofficial tool and is not affiliated with or endorsed by Ekosystem Sp. z o.o., Tauron Dystrybucja S.A., or MPWiK S.A. we Wrocławiu. Schedule and outage data is cached and converted into `.ics` format; always verify critical dates on the official source websites.
 
 ## Prerequisites
 - Node.js (v20+)
@@ -29,11 +29,24 @@ This project is an **unofficial** Cloudflare Worker that generates an `.ics` cal
 3. **Test the UI:**
    Open your browser and navigate to the URL provided by wrangler (usually `http://localhost:8787`). You should see the configuration interface.
 
-4. **Test the ICS endpoint:**
-   Navigate to the `/v1/calendar.ics` endpoint (legacy `/calendar.ics` is also supported) with appropriate parameters to verify the generated calendar feed. For example:
-   ```
-   http://localhost:8787/v1/calendar.ics?id_numeru=669750&id_ulicy=953&types=papier-zmieszane
-   ```
+4. **Test the ICS & Cron endpoints:**
+   - Waste calendar (legacy `/calendar.ics` remains 100% supported):
+     ```
+     http://localhost:8787/v1/calendar.ics?id_numeru=669750&id_ulicy=953&types=papier-zmieszane
+     ```
+   - Outages-only or combined calendar (run `npx wrangler dev --test-scheduled` and visit `http://localhost:8787/__scheduled` to populate local outage snapshots first):
+     ```
+     http://localhost:8787/v1/calendar.ics?ulic=16961&nr=54&outages=t-m&oalarm=prev18
+     ```
+   - Run unit tests & typecheck:
+     ```bash
+     npm test
+     npm run typecheck
+     ```
+   - Refresh the merged Wrocław EMUiA (TERYT) + Ekosystem street list (recommended once per year):
+     ```bash
+     node scripts/build-streets.mjs
+     ```
 
 ## Wdrożenie (CI/CD)
 

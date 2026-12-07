@@ -2,7 +2,10 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "ekosystem-worker",
   "main": "src/index.ts",
-  "compatibility_date": "2024-03-20",
+  "compatibility_date": "2026-04-01",
+  "triggers": {
+    "crons": ["0 */2 * * *", "5 */2 * * *"]
+  },
   "kv_namespaces": [
     {
       "binding": "EKOSYSTEM_CACHE",
@@ -24,6 +27,14 @@
       "namespace_id": "1002",
       "simple": {
         "limit": 10,
+        "period": 60
+      }
+    },
+    {
+      "name": "STREET_NUMBERS_IP_LIMITER",
+      "namespace_id": "1003",
+      "simple": {
+        "limit": 20,
         "period": 60
       }
     }
