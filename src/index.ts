@@ -30,7 +30,7 @@ export default {
       });
     }
 
-    if (url.pathname === '/calendar.ics') {
+    if (url.pathname === '/calendar.ics' || url.pathname === '/v1/calendar.ics') {
       if (request.method !== 'GET' && request.method !== 'HEAD') {
         return new Response('Method Not Allowed', {
           status: 405,
@@ -737,9 +737,10 @@ async function handleCalendarRequest(request: Request, env: Env, ctx: ExecutionC
     });
   }
 
-  let typesParam = url.searchParams.get('types') || 'papier,zmieszane,bio,tworzywa,szklo';
+  let typesParam = url.searchParams.get('types') || 'papier-zmieszane-bio-tworzywa-szklo';
   try { typesParam = decodeURIComponent(typesParam); } catch (e) {}
-  const requestedTypes = typesParam.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+  // Accept '-' (v1 default, avoids Google Calendar comma double-encoding) and ',' (legacy)
+  const requestedTypes = typesParam.split(/[,-]/).map(t => t.trim().toLowerCase()).filter(Boolean);
   const rawAlarm = url.searchParams.get('alarm')?.trim() || null;
   const alarm = rawAlarm && VALID_ALARM_RE.test(rawAlarm) ? rawAlarm : null;
   const combine = url.searchParams.get('combine') === 'true';

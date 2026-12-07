@@ -30,9 +30,9 @@ This project is an **unofficial** Cloudflare Worker that generates an `.ics` cal
    Open your browser and navigate to the URL provided by wrangler (usually `http://localhost:8787`). You should see the configuration interface.
 
 4. **Test the ICS endpoint:**
-   Navigate to the `/calendar.ics` endpoint with appropriate parameters to verify the generated calendar feed. For example:
+   Navigate to the `/v1/calendar.ics` endpoint (legacy `/calendar.ics` is also supported) with appropriate parameters to verify the generated calendar feed. For example:
    ```
-   http://localhost:8787/calendar.ics?id_numeru=669750&id_ulicy=953&types=papier,zmieszane
+   http://localhost:8787/v1/calendar.ics?id_numeru=669750&id_ulicy=953&types=papier-zmieszane
    ```
 
 ## Wdrożenie (CI/CD)
@@ -57,7 +57,8 @@ Publiczny endpoint formularza na stronie `ekosystem.wroc.pl` potrafi odpowiadać
 Worker wysyła żądanie POST na nieudokumentowany wewnętrzny endpoint formularza WordPress `https://ekosystem.wroc.pl/wp-admin/admin-ajax.php`. Zwracane dane to JSON zawierający surowy kod HTML (tabela z terminami), który następnie parsujemy za pomocą wyrażeń regularnych.
 **Uwaga:** Jeśli Ekosystem kiedykolwiek zmieni strukturę swojej strony/tabeli, funkcja `parseEkosystemHtml` w pliku `src/index.ts` przestanie znajdować daty i będzie wymagała przepisania!
 
-### 3. Znanane Bugi – Google Calendar
-Google Calendar posiada błąd przy automatycznym subskrybowaniu kalendarzy za pomocą przycisków na stronie, gdy link zawiera wiele parametrów oddzielonych przecinkami. Przeglądarka przy przekierowaniach potrafi podwójnie zakodować znaki specjalne (np. `,` staje się `%252C`). 
-- W kodzie backendowym Workera w pliku `index.ts` znajduje się celowy `decodeURIComponent()` jako bezpiecznik.
-- W kodzie frontendowym `index.html`, w przycisku "Dodaj do Google Calendar" podmieniamy celowo protokół URL z `https://` na `webcal://`, ponieważ serwery Google parsery znoszą ten drugi dużo lepiej.
+### 3. Znane Bugi – Google Calendar
+Google Calendar posiada błąd przy automatycznym subskrybowaniu kalendarzy za pomocą przycisków na stronie, gdy link zawiera wiele parametrów oddzielonych przecinkami. Przeglądarka przy przekierowaniach potrafi podwójnie zakodować znaki specjalne (np. `,` staje się `%252C`).
+- Nowe linki generowane przez UI (`/v1/calendar.ics`) używają myślnika (`types=papier-zmieszane`) zamiast przecinka, dzięki czemu parametr nie zawiera znaków specjalnych.
+- W kodzie backendowym Workera (`src/index.ts`) nadal obsługujemy również przecinki (`,`) i celowe `decodeURIComponent()` dla pełnej kompatybilności wstecznej ze starszymi linkami `/calendar.ics`.
+- W kodzie frontendowym `index.html`, w przycisku "Dodaj do Google Calendar" podmieniamy celowo protokół URL z `https://` na `webcal://`, ponieważ serwery Google znoszą ten drugi dużo lepiej.

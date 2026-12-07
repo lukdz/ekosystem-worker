@@ -548,10 +548,10 @@
         function updateLinks() {
             if (!currentIdNumeru || !currentIdUlicy) return;
 
-            // Get selected types
+            // Get selected types (hyphen-separated to avoid Google Calendar comma double-encoding)
             const selectedTypes = Array.from(document.querySelectorAll('.checkbox-grid input[type="checkbox"]:checked'))
                 .map(cb => cb.value)
-                .join(',');
+                .join('-');
             
             const combineEvents = combineEventsCb.checked;
 
@@ -567,7 +567,7 @@
                 }
             }
 
-            const workerUrl = new URL(window.location.origin + '/calendar.ics');
+            const workerUrl = new URL(window.location.origin + '/v1/calendar.ics');
             workerUrl.searchParams.set('id_numeru', currentIdNumeru);
             workerUrl.searchParams.set('id_ulicy', currentIdUlicy);
             
