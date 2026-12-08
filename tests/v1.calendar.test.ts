@@ -350,4 +350,73 @@ describe('v1 unified /v1/calendar.ics + /v1/api/* endpoints', () => {
     );
     expect(brokenRes.status).toBe(503);
   });
+
+  it('includes emergency outages by default in /v1/calendar.ics and /v1/api/preview, and excludes them with okinds=p', async () => {
+    const emergencyMsg = 'Awaria na sieci wodociągowej przy ul. Wincentego Pola 54';
+    const mpwikSnap: OutageSnapshot = {
+      version: 1,
+      parserVersion: OUTAGE_PARSER_VERSION,
+      source: 'mpwik',
+      contentHash: 'emerg123',
+      changedAt: FIXED_CHANGED_AT,
+      lastOkAt: FIXED_NOW - 5 * 60 * 1000,
+      lastAttemptAt: FIXED_NOW - 5 * 60 * 1000,
+      consecutiveFailures: 0,
+      skipUntil: 0,
+      events: [
+        {
+          source: 'mpwik',
+          externalId: 'emerg-1',
+          kind: 'emergency',
+          startUtc: '2026-12-07T11:00:00Z',
+          endUtc: '2026-12-07T18:00:00Z',
+          rawMessage: emergencyMsg,
+          sourceUrl: 'https://geoportal.mpwik.wroc.pl/',
+          clauses: parseOutageClauses('mpwik', emergencyMsg),
+        },
+      ],
+    };
+
+    const kv = createMockKv({
+      [OUTAGE_SNAPSHOT_KEYS.mpwik]: { value: JSON.stringify(mpwikSnap), metadata: null },
+    });
+    const env: Env = { EKOSYSTEM_CACHE: kv };
+    const { ctx } = createMockCtx();
+    const pola = getStreetByEkosystemId('1544')!;
+
+    // Default (no okinds param) -> includes emergency
+    const icsDefault = await worker.fetch(
+      new Request(`https://example.test/v1/calendar.ics?ulic=${pola.symUl}&nr=54&outages=m`),
+      env,
+      ctx
+    );
+    expect(icsDefault.status).toBe(200);
+    expect(await icsDefault.text()).toContain('SUMMARY:💧 Awaria wody\r\n');
+
+    const previewDefault = await worker.fetch(
+      new Request(`https://example.test/v1/api/preview?ulic=${pola.symUl}&nr=54&outages=m`),
+      env,
+      ctx
+    );
+    const previewDefaultJson = (await previewDefault.json()) as { matches: Array<{ kind: string }> };
+    expect(previewDefaultJson.matches).toHaveLength(1);
+    expect(previewDefaultJson.matches[0].kind).toBe('emergency');
+
+    // Explicit okinds=p -> excludes emergency
+    const icsPlannedOnly = await worker.fetch(
+      new Request(`https://example.test/v1/calendar.ics?ulic=${pola.symUl}&nr=54&outages=m&okinds=p`),
+      env,
+      ctx
+    );
+    expect(icsPlannedOnly.status).toBe(200);
+    expect(await icsPlannedOnly.text()).not.toContain('Awaria wody');
+
+    const previewPlannedOnly = await worker.fetch(
+      new Request(`https://example.test/v1/api/preview?ulic=${pola.symUl}&nr=54&outages=m&okinds=p`),
+      env,
+      ctx
+    );
+    const previewPlannedOnlyJson = (await previewPlannedOnly.json()) as { matches: unknown[] };
+    expect(previewPlannedOnlyJson.matches).toHaveLength(0);
+  });
 });

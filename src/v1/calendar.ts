@@ -45,7 +45,7 @@ export function parseOutageSourcesParam(raw: string | null): OutageSource[] {
 }
 
 export function parseOutageKindsParam(raw: string | null): OutageKind[] {
-  if (!raw) return ['planned'];
+  if (!raw) return ['planned', 'emergency'];
   const tokens = raw
     .toLowerCase()
     .split(/[,-]/)
@@ -56,7 +56,7 @@ export function parseOutageKindsParam(raw: string | null): OutageKind[] {
     if ((t === 'p' || t === 'planned') && !kinds.includes('planned')) kinds.push('planned');
     if ((t === 'e' || t === 'emergency') && !kinds.includes('emergency')) kinds.push('emergency');
   }
-  return kinds.length > 0 ? kinds : ['planned'];
+  return kinds.length > 0 ? kinds : ['planned', 'emergency'];
 }
 
 export async function handleV1CalendarRequest(

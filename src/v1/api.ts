@@ -283,7 +283,7 @@ export async function handlePreviewRequest(request: Request, env: Env): Promise<
   }
 
   const outageSources = parseOutageSourcesParam(url.searchParams.get('outages') || 't-m');
-  const okinds = parseOutageKindsParam(url.searchParams.get('okinds') || 'p');
+  const okinds = parseOutageKindsParam(url.searchParams.get('okinds'));
   const includeStreetWide = url.searchParams.get('sw') !== '0';
   const includeProbable = url.searchParams.get('prob') !== '0';
 

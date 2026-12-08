@@ -514,12 +514,12 @@
         </div>
         <h1>Kalendarz dla Wrocławia</h1>
         <p style="text-align: center; margin-bottom: 1.25rem;">
-            Wpisz swój adres raz i dodaj subskrypcję kalendarza (.ics) dla <strong>wywozu odpadów</strong> oraz <strong>planowanych wyłączeń prądu i wody</strong>.
+            Wpisz swój adres raz i dodaj subskrypcję kalendarza (.ics) dla <strong>wywozu odpadów</strong> oraz <strong>wyłączeń i awarii prądu i wody</strong>.
         </p>
 
         <div class="intro-box">
             <ul>
-                <li><strong>Jeden lub dwa kalendarze:</strong> Wybierz wszystko w jednym linku albo wygeneruj osobne subskrypcje dla odpadów i wyłączeń (np. różne kolory).</li>
+                <li><strong>Jeden lub dwa kalendarze:</strong> Dodaj wszystko jednym linkiem albo utwórz osobne subskrypcje dla odpadów i wyłączeń — aby niezależnie zarządzać przypomnieniami (szczególnie w Google Calendar) i kolorami.</li>
                 <li><strong>Automatyczne odświeżanie:</strong> Dane z Ekosystemu, Tauronu i MPWiK aktualizują się same w tle.</li>
                 <li><strong>Brak dodatkowych apek:</strong> Działa natywnie w Apple Calendar, Google Calendar i Outlooku.</li>
             </ul>
@@ -557,9 +557,12 @@
             <h2><span>2</span> Co chcesz mieć w kalendarzu?</h2>
 
             <div class="preset-row">
-                <button type="button" class="btn-preset active" data-preset="all">Wszystko (1 kalendarz)</button>
+                <button type="button" class="btn-preset active" data-preset="all">Wszystko razem</button>
                 <button type="button" class="btn-preset" data-preset="waste">Tylko odpady</button>
                 <button type="button" class="btn-preset" data-preset="outages">Tylko prąd i woda</button>
+            </div>
+            <div class="tip-box" style="margin-top: 0;">
+                <strong>1 czy 2 kalendarze?</strong> Jeden wspólny kalendarz jest najprostszy, ale dodanie osobno <em>„Tylko odpady”</em> i <em>„Tylko prąd i woda”</em> pozwala ustawić <strong>niezależne przypomnienia i powiadomienia</strong> dla każdego z nich (w Google Calendar powiadomienia konfiguruje się dla całego kalendarza), nadać im różne kolory oraz osobno je wyciszać — bez ponownego wpisywania adresu.
             </div>
 
             <div id="waste-section">
@@ -594,10 +597,10 @@
                     Uwzględnij komunikaty dla całej ulicy (bez podanych numerów)
                 </label>
                 <label class="checkbox-label checkbox-full">
-                    <input type="checkbox" id="outage-emergencies">
+                    <input type="checkbox" id="outage-emergencies" checked>
                     Uwzględnij także bieżące awarie (nieplanowane)
                 </label>
-                <div id="emergency-warning" class="warn-box hidden">
+                <div id="emergency-warning" class="warn-box">
                     <strong>Uwaga:</strong> Kalendarze zewnętrzne (szczególnie Google Calendar) odświeżają subskrypcje co 8–24h, więc nagłe awarie mogą pojawić się z opóźnieniem. Do natychmiastowych alertów o awariach wody warto użyć aplikacji <em>Nasz Wrocław</em> lub SMS-ów MPWiK.
                 </div>
 
@@ -608,10 +611,6 @@
                     </div>
                     <div id="preview-results" class="field-hint" style="margin: 0;">Kliknij „Sprawdź teraz”, aby zobaczyć aktualne lub zaplanowane wyłączenia.</div>
                 </div>
-            </div>
-
-            <div class="tip-box">
-                <strong>Dwa osobne kalendarze?</strong> Kliknij <em>„Tylko odpady”</em> i dodaj kalendarz, a potem kliknij <em>„Tylko prąd i woda”</em> i dodaj drugi — ustawisz im różne kolory bez ponownego wpisywania adresu.
             </div>
 
             <h2 style="margin-top: 1.5rem;"><span>3</span> Subskrybuj kalendarz</h2>
@@ -712,6 +711,6 @@
         </footer>
     </div>
 
-    <script src="/app.js?v=1" defer></script>
+    <script src="/app.js?v=2" defer></script>
 </body>
 </html>

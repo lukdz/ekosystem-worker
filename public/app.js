@@ -372,6 +372,7 @@
     });
     outageStreetWideCb.disabled = !canOutages;
     outageEmergenciesCb.disabled = !canOutages;
+    emergencyWarning.classList.toggle('hidden', !canOutages || !outageEmergenciesCb.checked);
 
     updateLinks();
   }
@@ -434,7 +435,7 @@
 
   wasteCbs.concat(outageCbs, [combineEventsCb, outageStreetWideCb, outageEmergenciesCb]).forEach(function (cb) {
     cb.addEventListener('change', function () {
-      emergencyWarning.classList.toggle('hidden', !outageEmergenciesCb.checked);
+      emergencyWarning.classList.toggle('hidden', !hasOutageAddress() || !outageEmergenciesCb.checked);
       syncPresetHighlight();
       updateLinks();
     });
@@ -492,8 +493,8 @@
       workerUrl.searchParams.set('ulic', selectedStreet.symUl);
       workerUrl.searchParams.set('nr', currentBuildingNr);
       workerUrl.searchParams.set('outages', selectedOutages.join('-'));
-      if (outageEmergenciesCb.checked) {
-        workerUrl.searchParams.set('okinds', 'p-e');
+      if (!outageEmergenciesCb.checked) {
+        workerUrl.searchParams.set('okinds', 'p');
       }
       if (!outageStreetWideCb.checked) {
         workerUrl.searchParams.set('sw', '0');
@@ -603,7 +604,9 @@
         const ok = document.createElement('div');
         ok.style.fontWeight = '600';
         ok.style.color = 'var(--primary)';
-        ok.textContent = '✅ Brak zaplanowanych wyłączeń dla: ' + (data.address || '');
+        ok.textContent = outageEmergenciesCb.checked
+          ? '✅ Brak bieżących i zaplanowanych wyłączeń dla: ' + (data.address || '')
+          : '✅ Brak zaplanowanych wyłączeń dla: ' + (data.address || '');
         previewResults.appendChild(ok);
         return;
       }
