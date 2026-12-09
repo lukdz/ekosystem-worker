@@ -307,8 +307,9 @@ describe('v1 unified /v1/calendar.ics + /v1/api/* endpoints', () => {
       env,
       ctx
     );
-    const prevBody = (await prevRes.json()) as { sources: { mpwik: { ready: boolean; error: string | null } } };
+    const prevBody = (await prevRes.json()) as { sources: { mpwik: { ready: boolean; stale: boolean; error: string | null } } };
     expect(prevBody.sources.mpwik.ready).toBe(false);
+    expect(prevBody.sources.mpwik.stale).toBe(false);
     expect(prevBody.sources.mpwik.error).toBe('mpwik_non_json_possible_waf');
 
     const icsRes = await worker.fetch(
@@ -318,6 +319,25 @@ describe('v1 unified /v1/calendar.ics + /v1/api/* endpoints', () => {
     );
     const icsText = await icsRes.text();
     expect(icsText).toContain('Brak aktualnych danych o wyłączeniach');
+
+    // Previously loaded snapshot older than 48h -> ready:true, stale:true, error surfaced
+    clearOutageSnapshotMemo();
+    const staleMpwik: OutageSnapshot = {
+      ...failedMpwik,
+      lastOkAt: FIXED_NOW - 49 * 60 * 60 * 1000,
+    };
+    await kv.put(OUTAGE_SNAPSHOT_KEYS.mpwik, JSON.stringify(staleMpwik));
+    const stalePrevRes = await worker.fetch(
+      new Request(`https://example.test/v1/api/preview?ulic=${pola.symUl}&nr=54&outages=m`),
+      env,
+      ctx
+    );
+    const stalePrevBody = (await stalePrevRes.json()) as {
+      sources: { mpwik: { ready: boolean; stale: boolean; error: string | null } };
+    };
+    expect(stalePrevBody.sources.mpwik.ready).toBe(true);
+    expect(stalePrevBody.sources.mpwik.stale).toBe(true);
+    expect(stalePrevBody.sources.mpwik.error).toBe('mpwik_non_json_possible_waf');
   });
 
   it('rate-limits /v1/api/preview, returns no-store on empty street-numbers, and 503 on outage KV failure', async () => {

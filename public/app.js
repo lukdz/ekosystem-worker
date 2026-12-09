@@ -6,7 +6,6 @@
   const houseSelect = document.getElementById('house-select');
   const houseManual = document.getElementById('house-manual');
   const addressStatus = document.getElementById('address-status');
-  const ekosystemUrlInput = document.getElementById('ekosystem-url');
 
   const panel = document.getElementById('customization-panel');
   const wasteUnavailableNote = document.getElementById('waste-unavailable-note');
@@ -17,7 +16,6 @@
   const emergencyWarning = document.getElementById('emergency-warning');
 
   const previewBox = document.getElementById('preview-box');
-  const btnPreview = document.getElementById('btn-preview');
   const previewResults = document.getElementById('preview-results');
 
   const calendarSelect = document.getElementById('calendar-type');
@@ -53,7 +51,6 @@
 
   /** @type {Array<{symUl: string, ekosystemId: string, cecha: string, name: string, label: string, searchKey: string}>} */
   let streets = [];
-  let streetsByEkosystemId = new Map();
 
   let selectedStreet = null;
   let currentIdUlicy = null;
@@ -63,6 +60,8 @@
   let currentSuggestions = [];
   let streetNumbersAbort = null;
   let previewAbort = null;
+  let previewDebounceTimer = null;
+  let lastPreviewKey = null;
 
   function fold(str) {
     return String(str || '')
@@ -88,7 +87,7 @@
         const cecha = tuple[2];
         const name = tuple[3];
         const label = cecha ? cecha + ' ' + name : name;
-        const item = {
+        return {
           symUl: symUl,
           ekosystemId: ekosystemId,
           cecha: cecha,
@@ -96,13 +95,9 @@
           label: label,
           searchKey: fold(label) + ' ' + fold(name),
         };
-        if (ekosystemId) {
-          streetsByEkosystemId.set(ekosystemId, item);
-        }
-        return item;
       });
     } catch {
-      setStatus('Nie udało się załadować listy ulic. Możesz wkleić link z ekosystem.wroc.pl poniżej.');
+      setStatus('Nie udało się załadować listy ulic. Odśwież stronę i spróbuj ponownie.');
     }
   }
 
@@ -168,7 +163,7 @@
     currentBuildingNr = null;
     streetInput.value = st.label;
     streetSuggestions.classList.add('hidden');
-    ekosystemUrlInput.value = '';
+    resetPreview();
 
     houseSelect.classList.add('hidden');
     houseSelect.textContent = '';
@@ -226,7 +221,7 @@
       houseSelect.classList.add('hidden');
       houseManual.classList.remove('hidden');
       houseManual.disabled = false;
-      setStatus('Nie udało się pobrać numerów z Ekosystemu — wpisz numer budynku ręcznie (wyłączenia prądu i wody) lub wklej link z ekosystem.wroc.pl poniżej.');
+      setStatus('Nie udało się pobrać numerów z Ekosystemu — wpisz numer budynku ręcznie (wyłączenia prądu i wody) lub spróbuj ponownie za chwilę.');
     }
     updatePanelVisibility();
   }
@@ -244,6 +239,7 @@
     houseManual.classList.remove('hidden');
     houseManual.disabled = true;
     houseManual.value = '';
+    resetPreview();
     updatePanelVisibility();
     renderSuggestions(e.target.value);
   });
@@ -289,12 +285,14 @@
       houseManual.disabled = false;
       houseManual.focus();
       setStatus('Wpisz numer budynku (np. 56, 58a) — tylko numer budynku, bez mieszkania.');
+      resetPreview();
       updatePanelVisibility();
       return;
     }
     if (!val) {
       currentIdNumeru = null;
       currentBuildingNr = null;
+      resetPreview();
       updatePanelVisibility();
       return;
     }
@@ -305,7 +303,7 @@
       setStatus('Wybrany adres: ' + selectedStreet.label + ' ' + (opt ? opt.textContent : ''));
     }
     updatePanelVisibility();
-    runPreview();
+    syncPreview(true);
   });
 
   houseManual.addEventListener('input', function () {
@@ -313,35 +311,7 @@
     currentIdNumeru = null;
     currentBuildingNr = VALID_HOUSE_RE.test(val) ? val : null;
     updatePanelVisibility();
-  });
-
-  // Legacy paste-URL fallback
-  ekosystemUrlInput.addEventListener('input', function (e) {
-    const urlString = e.target.value.trim();
-    try {
-      const parsed = new URL(urlString);
-      const lokalizacja = parsed.searchParams.get('lokalizacja');
-      const ulica = parsed.searchParams.get('ulica');
-      if (lokalizacja && ulica && /^\d{1,12}$/.test(lokalizacja) && /^\d{1,12}$/.test(ulica)) {
-        currentIdNumeru = lokalizacja;
-        currentIdUlicy = ulica;
-        const matchedSt = streetsByEkosystemId.get(ulica) || null;
-        selectedStreet = matchedSt;
-        currentBuildingNr = null;
-        if (matchedSt) {
-          streetInput.value = matchedSt.label;
-          houseSelect.classList.add('hidden');
-          houseManual.classList.remove('hidden');
-          houseManual.disabled = false;
-          setStatus('Wczytano adres z linku Ekosystemu (' + matchedSt.label + '). Wpisz numer budynku, jeśli chcesz też wyłączenia prądu i wody.');
-        } else {
-          setStatus('Wczytano lokalizację z linku Ekosystemu.');
-        }
-        updatePanelVisibility();
-      }
-    } catch {
-      // ignore invalid URL while typing
-    }
+    syncPreview(false);
   });
 
   function hasWasteAddress() {
@@ -364,7 +334,6 @@
     panel.classList.remove('hidden');
     wasteUnavailableNote.classList.toggle('hidden', canWaste);
     outagesUnavailableNote.classList.toggle('hidden', canOutages);
-    previewBox.classList.toggle('hidden', !canOutages);
 
     wasteCbs.forEach(function (cb) {
       cb.disabled = !canWaste;
@@ -398,6 +367,7 @@
         outageCbs.forEach(function (cb) { cb.checked = true; });
       }
       updateLinks();
+      syncPreview(true);
     });
   });
 
@@ -455,6 +425,7 @@
       emergencyWarning.classList.toggle('hidden', !hasOutageAddress() || !outageEmergenciesCb.checked);
       syncPresetHighlight();
       updateLinks();
+      syncPreview(true);
     });
   });
 
@@ -566,27 +537,105 @@
     }
   }
 
-  async function runPreview() {
-    if (!hasOutageAddress()) return;
+  function formatPlKomunikatCount(n) {
+    const abs = Math.abs(n);
+    const mod10 = abs % 10;
+    const mod100 = abs % 100;
+    if (abs === 1) return n + ' aktualny komunikat';
+    if (mod10 >= 2 && mod10 <= 4 && !(mod100 >= 12 && mod100 <= 14)) return n + ' aktualne komunikaty';
+    return n + ' aktualnych komunikatów';
+  }
 
+  function getPreviewParams() {
+    if (!hasOutageAddress()) return null;
     const selectedOutages = outageCbs.filter(function (cb) { return cb.checked; }).map(function (cb) { return cb.value; });
-    const sourcesParam = selectedOutages.length > 0 ? selectedOutages.join('-') : 't-m';
+    if (selectedOutages.length === 0) return null;
+    const sourcesParam = selectedOutages.join('-');
+    const okinds = outageEmergenciesCb.checked ? 'p-e' : 'p';
+    const sw = outageStreetWideCb.checked ? '1' : '0';
+    return {
+      ulic: selectedStreet.symUl,
+      nr: currentBuildingNr,
+      sourcesParam: sourcesParam,
+      okinds: okinds,
+      sw: sw,
+      key: selectedStreet.symUl + '|' + currentBuildingNr + '|' + sourcesParam + '|' + okinds + '|' + sw,
+    };
+  }
 
-    previewResults.textContent = 'Sprawdzam aktualne i planowane wyłączenia...';
+  function resetPreview() {
+    if (previewDebounceTimer) {
+      clearTimeout(previewDebounceTimer);
+      previewDebounceTimer = null;
+    }
+    if (previewAbort) {
+      previewAbort.abort();
+      previewAbort = null;
+    }
+    lastPreviewKey = null;
+    previewResults.textContent = '';
+    previewBox.classList.add('hidden');
+  }
+
+  function syncPreview(immediate) {
+    const params = getPreviewParams();
+    if (!params) {
+      resetPreview();
+      return;
+    }
+    previewBox.classList.remove('hidden');
+    if (params.key === lastPreviewKey) return;
+
+    if (previewDebounceTimer) {
+      clearTimeout(previewDebounceTimer);
+      previewDebounceTimer = null;
+    }
+
+    if (immediate) {
+      runPreview(params);
+    } else {
+      previewResults.textContent = '';
+      const loading = document.createElement('div');
+      loading.className = 'preview-item-meta';
+      loading.textContent = 'Sprawdzam wyłączenia dla tego adresu...';
+      previewResults.appendChild(loading);
+      previewDebounceTimer = setTimeout(function () {
+        previewDebounceTimer = null;
+        const latest = getPreviewParams();
+        if (latest && latest.key === params.key) {
+          runPreview(latest);
+        }
+      }, 350);
+    }
+  }
+
+  async function runPreview(params) {
     if (previewAbort) previewAbort.abort();
-    previewAbort = new AbortController();
+    const controller = new AbortController();
+    previewAbort = controller;
+    lastPreviewKey = params.key;
+
+    previewResults.textContent = '';
+    const loading = document.createElement('div');
+    loading.className = 'preview-item-meta';
+    loading.textContent = 'Sprawdzam aktualne komunikaty wyłączeń...';
+    previewResults.appendChild(loading);
 
     try {
       const pUrl = new URL(window.location.origin + '/v1/api/preview');
-      pUrl.searchParams.set('ulic', selectedStreet.symUl);
-      pUrl.searchParams.set('nr', currentBuildingNr);
-      pUrl.searchParams.set('outages', sourcesParam);
-      pUrl.searchParams.set('okinds', outageEmergenciesCb.checked ? 'p-e' : 'p');
-      if (!outageStreetWideCb.checked) pUrl.searchParams.set('sw', '0');
+      pUrl.searchParams.set('ulic', params.ulic);
+      pUrl.searchParams.set('nr', params.nr);
+      pUrl.searchParams.set('outages', params.sourcesParam);
+      pUrl.searchParams.set('okinds', params.okinds);
+      if (params.sw === '0') pUrl.searchParams.set('sw', '0');
 
-      const res = await fetch(pUrl.toString(), { signal: previewAbort.signal });
+      const res = await fetch(pUrl.toString(), { signal: controller.signal });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
+
+      // Discard stale response if user changed address or filters while fetch was in flight
+      const current = getPreviewParams();
+      if (!current || current.key !== params.key) return;
 
       previewResults.textContent = '';
 
@@ -594,33 +643,54 @@
       const srcInfo = data.sources || {};
       const srcKeys = Object.keys(srcInfo);
       const unreadySources = srcKeys.filter(function (k) { return !srcInfo[k] || !srcInfo[k].ready; });
+      const staleSources = srcKeys.filter(function (k) { return srcInfo[k] && srcInfo[k].ready && srcInfo[k].stale; });
       const anyReady = srcKeys.some(function (k) { return srcInfo[k] && srcInfo[k].ready; });
+      const totalChecked = srcKeys.reduce(function (sum, k) {
+        return sum + (srcInfo[k] && srcInfo[k].ready && typeof srcInfo[k].totalCityEvents === 'number' ? srcInfo[k].totalCityEvents : 0);
+      }, 0);
 
       if (!anyReady) {
         const p = document.createElement('div');
+        p.className = 'preview-item-meta';
         p.textContent = 'Dane o wyłączeniach nie są jeszcze dostępne (pierwsze odświeżanie w toku lub źródło chwilowo niedostępne).';
         previewResults.appendChild(p);
         return;
       }
 
-      if (unreadySources.length > 0) {
+      const degradedSources = unreadySources.concat(staleSources);
+      if (degradedSources.length > 0) {
         const warn = document.createElement('div');
         warn.className = 'preview-item-meta';
-        warn.style.marginBottom = '0.4rem';
-        warn.textContent = '⚠️ Źródło chwilowo bez danych: ' + unreadySources.map(function (s) { return s === 'tauron' ? 'Tauron' : 'MPWiK'; }).join(', ') + '.';
+        warn.style.marginBottom = '0.35rem';
+        warn.textContent =
+          '⚠️ Nieaktualne lub chwilowo niedostępne dane: ' +
+          degradedSources.map(function (s) { return s === 'tauron' ? 'Tauron' : 'MPWiK'; }).join(', ') +
+          '.';
         previewResults.appendChild(warn);
       }
 
       if (matches.length === 0) {
         const ok = document.createElement('div');
-        ok.style.fontWeight = '600';
-        ok.style.color = 'var(--primary)';
-        ok.textContent = outageEmergenciesCb.checked
+        ok.className = 'preview-status-title';
+        ok.textContent = params.okinds === 'p-e'
           ? '✅ Brak bieżących i zaplanowanych wyłączeń dla: ' + (data.address || '')
           : '✅ Brak zaplanowanych wyłączeń dla: ' + (data.address || '');
         previewResults.appendChild(ok);
+
+        const sub = document.createElement('div');
+        sub.className = 'preview-status-sub';
+        sub.textContent =
+          'Sprawdzono ' +
+          formatPlKomunikatCount(totalChecked) +
+          (degradedSources.length > 0 ? ' (z dostępnych źródeł).' : ' we Wrocławiu.');
+        previewResults.appendChild(sub);
         return;
       }
+
+      const header = document.createElement('div');
+      header.className = 'preview-status-title';
+      header.textContent = 'Znalezione wyłączenia dla: ' + (data.address || '') + ' (' + matches.length + ')';
+      previewResults.appendChild(header);
 
       matches.forEach(function (m) {
         const card = document.createElement('div');
@@ -673,11 +743,16 @@
       });
     } catch (err) {
       if (err && err.name === 'AbortError') return;
-      previewResults.textContent = 'Nie udało się pobrać podglądu wyłączeń.';
+      const current = getPreviewParams();
+      if (!current || current.key !== params.key) return;
+      lastPreviewKey = null;
+      previewResults.textContent = '';
+      const errDiv = document.createElement('div');
+      errDiv.className = 'preview-item-meta';
+      errDiv.textContent = 'Nie udało się pobrać podglądu wyłączeń.';
+      previewResults.appendChild(errDiv);
     }
   }
-
-  btnPreview.addEventListener('click', runPreview);
 
   syncCalendarTypeUi();
   loadStreets();

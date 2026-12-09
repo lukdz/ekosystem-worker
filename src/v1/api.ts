@@ -1,4 +1,4 @@
-import { UPSTREAM_USER_AGENT } from '../ekosystem/handler';
+import { STALE_NOTICE_AFTER_MS, UPSTREAM_USER_AGENT } from '../ekosystem/handler';
 import { readOutageSnapshot } from '../outages/cron';
 import {
   cleanEkosystemHouseNumber,
@@ -295,22 +295,30 @@ export async function handlePreviewRequest(request: Request, env: Env): Promise<
   const snapshots: OutageSnapshot[] = [];
   const sourceStatus: Record<
     string,
-    { ready: boolean; lastOkAt: number | null; totalCityEvents: number; error: string | null }
+    { ready: boolean; stale: boolean; lastOkAt: number | null; totalCityEvents: number; error: string | null }
   > = {};
 
   for (const { src, res } of results) {
     if (res.ok && res.snapshot) {
       const snap = res.snapshot;
       const ready = snap.lastOkAt > 0;
+      const stale = ready && nowMs - snap.lastOkAt >= STALE_NOTICE_AFTER_MS;
       if (ready) snapshots.push(snap);
       sourceStatus[src] = {
         ready,
+        stale,
         lastOkAt: snap.lastOkAt || null,
         totalCityEvents: snap.events.length,
-        error: !ready && snap.consecutiveFailures > 0 ? (snap.lastError ?? 'unavailable') : null,
+        error: (!ready || stale) && snap.consecutiveFailures > 0 ? (snap.lastError ?? 'unavailable') : null,
       };
     } else {
-      sourceStatus[src] = { ready: false, lastOkAt: null, totalCityEvents: 0, error: res.ok ? null : 'kv_error' };
+      sourceStatus[src] = {
+        ready: false,
+        stale: false,
+        lastOkAt: null,
+        totalCityEvents: 0,
+        error: res.ok ? null : 'kv_error',
+      };
     }
   }
 

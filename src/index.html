@@ -236,26 +236,6 @@
             border: 1px solid var(--border);
         }
 
-        .legacy-details {
-            margin-top: 0.75rem;
-            font-size: 0.88rem;
-            color: var(--text-muted);
-        }
-
-        .legacy-details summary {
-            cursor: pointer;
-            color: var(--primary);
-            font-weight: 500;
-        }
-
-        .legacy-details-body {
-            margin-top: 0.75rem;
-            padding: 0.9rem;
-            border: 1px solid var(--border);
-            border-radius: 0.5rem;
-            background: var(--surface);
-        }
-
         .preset-row {
             display: flex;
             flex-wrap: wrap;
@@ -506,41 +486,23 @@
         }
 
         .preview-card {
-            margin-top: 1rem;
-            padding: 1rem;
-            border-radius: 0.75rem;
-            border: 1px solid var(--border-strong);
+            margin-top: 0.75rem;
+            padding: 0.75rem 0.9rem;
+            border-radius: 0.65rem;
+            border: 1px solid var(--border);
             background: var(--surface);
+            font-size: 0.86rem;
         }
 
-        .preview-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 0.75rem;
-            margin-bottom: 0.6rem;
-        }
-
-        .preview-header h3 {
-            margin: 0;
-            font-size: 0.95rem;
-            color: var(--primary);
-        }
-
-        .btn-small {
-            padding: 0.4rem 0.8rem;
-            border-radius: 0.45rem;
-            border: 1px solid var(--primary);
-            background: transparent;
-            color: var(--primary);
+        .preview-status-title {
             font-weight: 600;
-            font-size: 0.83rem;
-            cursor: pointer;
+            color: var(--primary);
         }
 
-        .btn-small:hover {
-            background: var(--primary);
-            color: #fff;
+        .preview-status-sub {
+            margin-top: 0.2rem;
+            font-size: 0.8rem;
+            color: var(--text-muted);
         }
 
         .preview-item {
@@ -803,17 +765,6 @@
                 </div>
             </div>
             <div id="address-status" class="field-hint">Wpisz co najmniej 2 litery nazwy ulicy.</div>
-
-            <details class="legacy-details">
-                <summary>Wolisz wkleić gotowy link z ekosystem.wroc.pl?</summary>
-                <div class="legacy-details-body">
-                    <p style="font-size: 0.85rem; margin-bottom: 0.5rem;">
-                        Jeśli numeru nie ma na liście lub ekosystem.wroc.pl odpowiada wolno, możesz wkleić link skopiowany ze strony
-                        <a href="https://ekosystem.wroc.pl/gospodarowanie-odpadami/harmonogram-wywozu-odpadow/" target="_blank" rel="noopener noreferrer">ekosystem.wroc.pl ↗</a>:
-                    </p>
-                    <input type="url" id="ekosystem-url" placeholder="https://ekosystem.wroc.pl/gospodarowanie-odpadami/harmonogram-wywozu-odpadow/?lokalizacja=...">
-                </div>
-            </details>
         </div>
 
         <div id="customization-panel" class="step hidden">
@@ -831,7 +782,7 @@
             <fieldset id="waste-section" class="source-group">
                 <legend class="section-sub">🗑️ Wywóz odpadów (ekosystem.wroc.pl)</legend>
                 <div id="waste-unavailable-note" class="warn-box hidden">
-                    Dla ręcznie wpisanego numeru (bez ID z Ekosystemu) dostępny jest kalendarz wyłączeń prądu i wody. Aby dodać wywóz odpadów, wybierz numer z listy lub wklej link z ekosystem.wroc.pl powyżej.
+                    Dla ręcznie wpisanego numeru (bez ID z Ekosystemu) dostępny jest kalendarz wyłączeń prądu i wody. Aby dodać wywóz odpadów, wybierz numer z listy w kroku 1.
                 </div>
                 <div class="chip-row" id="waste-checkboxes">
                     <label class="chip"><input type="checkbox" value="papier" checked><span>🔵 Papier</span></label>
@@ -886,12 +837,8 @@
                     </div>
                 </div>
 
-                <div id="preview-box" class="preview-card hidden">
-                    <div class="preview-header">
-                        <h3>Podgląd wyłączeń dla Twojego adresu</h3>
-                        <button type="button" id="btn-preview" class="btn-small">Sprawdź teraz</button>
-                    </div>
-                    <div id="preview-results" class="field-hint" style="margin: 0;">Kliknij „Sprawdź teraz”, aby zobaczyć aktualne lub zaplanowane wyłączenia.</div>
+                <div id="preview-box" class="preview-card hidden" aria-live="polite">
+                    <div id="preview-results"></div>
                 </div>
             </fieldset>
 
@@ -1023,6 +970,6 @@
         </footer>
     </div>
 
-    <script src="/app.js?v=4" defer></script>
+    <script src="/app.js?v=5" defer></script>
 </body>
 </html>
