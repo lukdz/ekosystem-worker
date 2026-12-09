@@ -7,7 +7,7 @@ import {
   nextUtcDateCompact,
   sanitizeIcsText,
 } from '../ics/utils';
-import { computePrevEvening18Trigger } from './time';
+import { computePrevEveningTrigger } from './time';
 import { MatchedOutage, OutageSource } from './types';
 
 export const ICS_OUTAGES_CALNAME = 'Wyłączenia Prądu i Wody (Wrocław)';
@@ -80,7 +80,7 @@ export function buildOutageVeventLines(
     streetLabel: string;
     houseNo: string;
     dtstamp: string;
-    outageAlarm: string | null; // 'prev18' | RFC 5545 duration | null
+    outageAlarm: string | null; // 'prev<0-23>' | RFC 5545 duration | null
     staleNotice?: OutageStaleNotice | null;
   }
 ): string[] {
@@ -114,10 +114,10 @@ export function buildOutageVeventLines(
       `DESCRIPTION:${descriptionText}`
     );
 
-    const trigger =
-      outageAlarm === 'prev18'
-        ? computePrevEvening18Trigger(match.outage.startUtc)
-        : outageAlarm;
+    const prevMatch = outageAlarm?.match(/^prev([01]?\d|2[0-3])$/);
+    const trigger = prevMatch
+      ? computePrevEveningTrigger(match.outage.startUtc, Number(prevMatch[1]))
+      : outageAlarm;
 
     if (trigger) {
       lines.push(

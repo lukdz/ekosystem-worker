@@ -22,6 +22,7 @@ import { Env } from '../types';
 
 export const VALID_ULIC_RE = /^(?:\d{4,6}|e\d{1,12})$/;
 export const VALID_HOUSE_RE = /^[0-9]{1,4}[a-zA-Z]?(?:[/-][0-9]{1,4}[a-zA-Z]?)?$/;
+export const VALID_PREV_HOUR_RE = /^prev([01]?\d|2[0-3])$/;
 
 export function parseOutageSourcesParam(raw: string | null): OutageSource[] {
   if (!raw) return [];
@@ -208,9 +209,7 @@ export async function handleV1CalendarRequest(
 
   const rawOAlarm = url.searchParams.get('oalarm')?.trim() || null;
   let outageAlarm: string | null = null;
-  if (rawOAlarm === 'prev18') {
-    outageAlarm = 'prev18';
-  } else if (rawOAlarm && VALID_ALARM_RE.test(rawOAlarm)) {
+  if (rawOAlarm && (VALID_PREV_HOUR_RE.test(rawOAlarm) || VALID_ALARM_RE.test(rawOAlarm))) {
     outageAlarm = rawOAlarm;
   }
 

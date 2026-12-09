@@ -93,23 +93,25 @@ export function parseWarsawLocalToUtcIso(localStr: string): string | null {
 }
 
 /**
- * Computes a negative RFC 5545 duration trigger pointing to 18:00 Europe/Warsaw
+ * Computes a negative RFC 5545 duration trigger pointing to targetHour:00 Europe/Warsaw
  * before the event start:
- * - If same-day 18:00 Warsaw is strictly before eventStartUtc (e.g. a 19:00 evening outage), uses same-day 18:00.
- * - Otherwise uses 18:00 Warsaw on the previous calendar day.
+ * - If same-day targetHour:00 Warsaw is strictly before eventStartUtc (e.g. a 19:00 outage with targetHour=18), uses same-day targetHour:00.
+ * - Otherwise uses targetHour:00 Warsaw on the previous calendar day.
  */
-export function computePrevEvening18Trigger(eventStartUtcIso: string): string | null {
+export function computePrevEveningTrigger(eventStartUtcIso: string, targetHour = 18): string | null {
+  if (!Number.isInteger(targetHour) || targetHour < 0 || targetHour > 23) return null;
   const startMs = Date.parse(eventStartUtcIso);
   if (Number.isNaN(startMs)) return null;
 
+  const hh = String(targetHour).padStart(2, '0');
   const p = getWarsawWallParts(startMs);
   const sameDayY = String(p.year);
   const sameDayM = String(p.month).padStart(2, '0');
   const sameDayD = String(p.day).padStart(2, '0');
-  const sameDay18Utc = parseWarsawLocalToUtcIso(`${sameDayY}-${sameDayM}-${sameDayD} 18:00:00`);
-  if (sameDay18Utc) {
-    const sameDay18Ms = Date.parse(sameDay18Utc);
-    const sameDayDiffMin = Math.round((startMs - sameDay18Ms) / 60_000);
+  const sameDayTargetUtc = parseWarsawLocalToUtcIso(`${sameDayY}-${sameDayM}-${sameDayD} ${hh}:00:00`);
+  if (sameDayTargetUtc) {
+    const sameDayTargetMs = Date.parse(sameDayTargetUtc);
+    const sameDayDiffMin = Math.round((startMs - sameDayTargetMs) / 60_000);
     if (sameDayDiffMin > 0) {
       const hours = Math.floor(sameDayDiffMin / 60);
       const mins = sameDayDiffMin % 60;
@@ -123,11 +125,11 @@ export function computePrevEvening18Trigger(eventStartUtcIso: string): string | 
   const py = prevDay.getUTCFullYear();
   const pm = String(prevDay.getUTCMonth() + 1).padStart(2, '0');
   const pd = String(prevDay.getUTCDate()).padStart(2, '0');
-  const prev18UtcIso = parseWarsawLocalToUtcIso(`${py}-${pm}-${pd} 18:00:00`);
-  if (!prev18UtcIso) return null;
+  const prevTargetUtcIso = parseWarsawLocalToUtcIso(`${py}-${pm}-${pd} ${hh}:00:00`);
+  if (!prevTargetUtcIso) return null;
 
-  const prev18Ms = Date.parse(prev18UtcIso);
-  const diffMin = Math.round((startMs - prev18Ms) / 60_000);
+  const prevTargetMs = Date.parse(prevTargetUtcIso);
+  const diffMin = Math.round((startMs - prevTargetMs) / 60_000);
   if (diffMin <= 0) return null;
 
   const hours = Math.floor(diffMin / 60);
@@ -135,6 +137,10 @@ export function computePrevEvening18Trigger(eventStartUtcIso: string): string | 
   if (mins === 0) return `-PT${hours}H`;
   if (hours === 0) return `-PT${mins}M`;
   return `-PT${hours}H${mins}M`;
+}
+
+export function computePrevEvening18Trigger(eventStartUtcIso: string): string | null {
+  return computePrevEveningTrigger(eventStartUtcIso, 18);
 }
 
 /**

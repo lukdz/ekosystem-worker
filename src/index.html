@@ -17,6 +17,7 @@
             --text-muted: #4b5563;
             --border: #dcfce7;
             --border-strong: #bbf7d0;
+            --switch-off: #cbd5e1;
             --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
         }
 
@@ -29,6 +30,7 @@
                 --text-muted: #cbd5e1;
                 --border: #14532d;
                 --border-strong: #166534;
+                --switch-off: #475569;
             }
         }
 
@@ -280,47 +282,227 @@
             border-color: var(--primary);
         }
 
+        .source-group {
+            border: 0;
+            margin: 1rem 0 0 0;
+            padding: 0;
+            min-width: 0;
+        }
+
         .section-sub {
-            font-size: 0.92rem;
-            font-weight: 600;
-            margin: 1rem 0 0.5rem 0;
+            font-size: 0.94rem;
+            font-weight: 650;
+            margin: 0 0 0.6rem 0;
+            padding: 0;
             color: var(--text-main);
         }
 
-        .checkbox-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-            gap: 0.6rem;
-            margin-bottom: 0.85rem;
+        /* Category selection: pill toggle chips ("what to subscribe to") */
+        .chip-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
         }
 
-        .checkbox-label {
-            display: flex;
+        .chip {
+            position: relative;
+            display: inline-flex;
             align-items: center;
-            gap: 0.5rem;
+            gap: 0.4rem;
+            min-height: 2.6rem;
+            padding: 0.4rem 0.85rem 0.4rem 0.65rem;
+            border-radius: 999px;
+            border: 1.5px solid var(--border-strong);
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            font-weight: 600;
             cursor: pointer;
-            padding: 0.5rem 0.65rem;
-            border-radius: 0.45rem;
-            border: 1px solid var(--border);
-            font-size: 0.92rem;
-            transition: background 0.15s;
+            user-select: none;
+            transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
             box-sizing: border-box;
         }
 
-        .checkbox-label:hover {
-            background: var(--surface);
+        .chip input {
+            position: absolute;
+            opacity: 0;
+            inset: 0;
+            margin: 0;
+            cursor: inherit;
         }
 
-        .checkbox-label input {
-            accent-color: var(--primary);
-            width: 1.15rem;
-            height: 1.15rem;
+        .chip::before {
+            content: "";
+            width: 1rem;
+            height: 1rem;
+            border-radius: 50%;
+            border: 1.5px solid currentColor;
             flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.68rem;
+            font-weight: 800;
+            box-sizing: border-box;
         }
 
-        .checkbox-full {
-            width: 100%;
-            margin-bottom: 0.5rem;
+        .chip:has(input:checked) {
+            background: var(--surface);
+            border-color: var(--primary);
+            color: var(--text-main);
+        }
+
+        .chip:has(input:checked)::before {
+            content: "✓";
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #fff;
+        }
+
+        .chip:hover:not(:has(input:disabled)) {
+            border-color: var(--primary);
+        }
+
+        .chip:has(input:focus-visible) {
+            outline: 2px solid var(--primary);
+            outline-offset: 2px;
+        }
+
+        .chip:has(input:disabled),
+        .chip:has(input:disabled):has(input:checked) {
+            opacity: 0.48;
+            cursor: not-allowed;
+            background: transparent;
+            border-style: dashed;
+            border-color: var(--border-strong);
+            color: var(--text-muted);
+        }
+
+        .chip:has(input:disabled):has(input:checked)::before {
+            background: transparent;
+            border-color: var(--text-muted);
+            color: var(--text-muted);
+        }
+
+        /* Behavior & filter options: inset settings tray with switches ("how events behave") */
+        .settings-tray {
+            border-radius: 0.75rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            padding: 0.3rem 0.9rem;
+            margin-bottom: 1rem;
+        }
+
+        .settings-tray-title {
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            padding: 0.45rem 0 0.15rem;
+        }
+
+        .setting-block + .setting-block,
+        .setting-row + .setting-row {
+            border-top: 1px solid var(--border);
+        }
+
+        .setting-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.85rem;
+            min-height: 2.75rem;
+            padding: 0.55rem 0;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .setting-copy {
+            display: flex;
+            flex-direction: column;
+            gap: 0.12rem;
+            min-width: 0;
+        }
+
+        .setting-title {
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .setting-hint {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            line-height: 1.35;
+        }
+
+        .switch {
+            appearance: none;
+            -webkit-appearance: none;
+            flex-shrink: 0;
+            width: 2.5rem;
+            height: 1.45rem;
+            margin: 0;
+            border-radius: 999px;
+            background: var(--switch-off);
+            position: relative;
+            cursor: pointer;
+            transition: background 0.18s ease;
+        }
+
+        .switch::after {
+            content: "";
+            position: absolute;
+            top: 0.175rem;
+            left: 0.175rem;
+            width: 1.1rem;
+            height: 1.1rem;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+            transition: transform 0.18s ease;
+        }
+
+        .switch:checked {
+            background: var(--primary);
+        }
+
+        .switch:checked::after {
+            transform: translateX(1.05rem);
+        }
+
+        .switch:focus-visible {
+            outline: 2px solid var(--primary);
+            outline-offset: 2px;
+        }
+
+        .setting-row:has(input:disabled) {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .switch:disabled {
+            background: var(--border);
+            cursor: not-allowed;
+        }
+
+        .setting-warn {
+            margin: 0 0 0.65rem 0;
+            padding: 0.5rem 0.7rem;
+            font-size: 0.8rem;
+            line-height: 1.45;
+            border-left: 3px solid #f59e0b;
+            background: rgba(245, 158, 11, 0.1);
+            border-radius: 0.35rem;
+            color: var(--text-muted);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .chip, .switch, .switch::after {
+                transition: none;
+            }
         }
 
         .preview-card {
@@ -565,43 +747,62 @@
                 <strong>1 czy 2 kalendarze?</strong> Jeden wspólny kalendarz jest najprostszy, ale dodanie osobno <em>„Tylko odpady”</em> i <em>„Tylko prąd i woda”</em> pozwala ustawić <strong>niezależne przypomnienia i powiadomienia</strong> dla każdego z nich (w Google Calendar powiadomienia konfiguruje się dla całego kalendarza), nadać im różne kolory oraz osobno je wyciszać — bez ponownego wpisywania adresu.
             </div>
 
-            <div id="waste-section">
-                <div class="section-sub">🗑️ Wywóz odpadów (ekosystem.wroc.pl)</div>
+            <fieldset id="waste-section" class="source-group">
+                <legend class="section-sub">🗑️ Wywóz odpadów (ekosystem.wroc.pl)</legend>
                 <div id="waste-unavailable-note" class="warn-box hidden">
                     Dla ręcznie wpisanego numeru (bez ID z Ekosystemu) dostępny jest kalendarz wyłączeń prądu i wody. Aby dodać wywóz odpadów, wybierz numer z listy lub wklej link z ekosystem.wroc.pl powyżej.
                 </div>
-                <div class="checkbox-grid" id="waste-checkboxes">
-                    <label class="checkbox-label"><input type="checkbox" value="papier" checked> 🔵 Papier</label>
-                    <label class="checkbox-label"><input type="checkbox" value="zmieszane" checked> ⚫ Zmieszane</label>
-                    <label class="checkbox-label"><input type="checkbox" value="bio" checked> 🟤 BIO</label>
-                    <label class="checkbox-label"><input type="checkbox" value="tworzywa" checked> 🟡 Tworzywa</label>
-                    <label class="checkbox-label"><input type="checkbox" value="szklo" checked> 🟢 Szkło</label>
+                <div class="chip-row" id="waste-checkboxes">
+                    <label class="chip"><input type="checkbox" value="papier" checked><span>🔵 Papier</span></label>
+                    <label class="chip"><input type="checkbox" value="zmieszane" checked><span>⚫ Zmieszane</span></label>
+                    <label class="chip"><input type="checkbox" value="bio" checked><span>🟤 BIO</span></label>
+                    <label class="chip"><input type="checkbox" value="tworzywa" checked><span>🟡 Tworzywa</span></label>
+                    <label class="chip"><input type="checkbox" value="szklo" checked><span>🟢 Szkło</span></label>
                 </div>
-                <label class="checkbox-label checkbox-full">
-                    <input type="checkbox" id="combine-events">
-                    Połącz odbiory odpadów w tym samym dniu w jedno wydarzenie
-                </label>
-            </div>
+                <div class="settings-tray" role="group" aria-labelledby="waste-settings-heading">
+                    <div class="settings-tray-title" id="waste-settings-heading">Ustawienia zapisu</div>
+                    <label class="setting-row">
+                        <span class="setting-copy">
+                            <span class="setting-title">Połącz odbiory z tego samego dnia</span>
+                            <span class="setting-hint">Jedno wydarzenie zamiast osobnego wpisu dla każdej frakcji</span>
+                        </span>
+                        <input type="checkbox" role="switch" class="switch" id="combine-events">
+                    </label>
+                </div>
+            </fieldset>
 
-            <div id="outages-section">
-                <div class="section-sub">⚡💧 Wyłączenia prądu i wody (Tauron + MPWiK)</div>
+            <fieldset id="outages-section" class="source-group">
+                <legend class="section-sub">⚡💧 Wyłączenia prądu i wody (Tauron + MPWiK)</legend>
                 <div id="outages-unavailable-note" class="warn-box hidden">
                     Aby dodać wyłączenia prądu i wody, wpisz ulicę i numer budynku w kroku 1.
                 </div>
-                <div class="checkbox-grid" id="outage-checkboxes">
-                    <label class="checkbox-label"><input type="checkbox" value="t" checked> ⚡ Prąd (Tauron)</label>
-                    <label class="checkbox-label"><input type="checkbox" value="m" checked> 💧 Woda (MPWiK)</label>
+                <div class="chip-row" id="outage-checkboxes">
+                    <label class="chip"><input type="checkbox" value="t" checked><span>⚡ Prąd (Tauron)</span></label>
+                    <label class="chip"><input type="checkbox" value="m" checked><span>💧 Woda (MPWiK)</span></label>
                 </div>
-                <label class="checkbox-label checkbox-full">
-                    <input type="checkbox" id="outage-street-wide" checked>
-                    Uwzględnij komunikaty dla całej ulicy (bez podanych numerów)
-                </label>
-                <label class="checkbox-label checkbox-full">
-                    <input type="checkbox" id="outage-emergencies" checked>
-                    Uwzględnij także bieżące awarie (nieplanowane)
-                </label>
-                <div id="emergency-warning" class="warn-box">
-                    <strong>Uwaga:</strong> Kalendarze zewnętrzne (szczególnie Google Calendar) odświeżają subskrypcje co 8–24h, więc nagłe awarie mogą pojawić się z opóźnieniem. Do natychmiastowych alertów o awariach wody warto użyć aplikacji <em>Nasz Wrocław</em> lub SMS-ów MPWiK.
+                <div class="settings-tray" role="group" aria-labelledby="outages-settings-heading">
+                    <div class="settings-tray-title" id="outages-settings-heading">Ustawienia komunikatów</div>
+                    <div class="setting-block">
+                        <label class="setting-row">
+                            <span class="setting-copy">
+                                <span class="setting-title">Komunikaty dla całej ulicy</span>
+                                <span class="setting-hint">Uwzględnij wpisy bez podanych numerów budynków</span>
+                            </span>
+                            <input type="checkbox" role="switch" class="switch" id="outage-street-wide" checked>
+                        </label>
+                    </div>
+                    <div class="setting-block">
+                        <label class="setting-row">
+                            <span class="setting-copy">
+                                <span class="setting-title">Bieżące awarie (nieplanowane)</span>
+                                <span class="setting-hint">Nie tylko planowane prace z wyprzedzeniem</span>
+                            </span>
+                            <input type="checkbox" role="switch" class="switch" id="outage-emergencies" checked aria-describedby="emergency-warning">
+                        </label>
+                        <div id="emergency-warning" class="setting-warn">
+                            <strong>Uwaga:</strong> Kalendarze zewnętrzne (szczególnie Google Calendar) odświeżają subskrypcje co 8–24h, więc nagłe awarie mogą pojawić się z opóźnieniem. Do natychmiastowych alertów o awariach wody warto użyć aplikacji <em>Nasz Wrocław</em> lub SMS-ów MPWiK.
+                        </div>
+                    </div>
                 </div>
 
                 <div id="preview-box" class="preview-card hidden">
@@ -611,7 +812,7 @@
                     </div>
                     <div id="preview-results" class="field-hint" style="margin: 0;">Kliknij „Sprawdź teraz”, aby zobaczyć aktualne lub zaplanowane wyłączenia.</div>
                 </div>
-            </div>
+            </fieldset>
 
             <h2 style="margin-top: 1.5rem;"><span>3</span> Subskrybuj kalendarz</h2>
 
@@ -624,35 +825,41 @@
 
             <div id="reminder-settings">
                 <div id="waste-reminder-row">
-                    <label class="field-label">Przypomnienie dla wywozu odpadów</label>
-                    <div style="display: flex; gap: 0.5rem; margin-bottom: 0.85rem;">
-                        <select id="reminder-day" style="flex: 1;">
-                            <option value="none">Brak przypomnienia</option>
-                            <option value="before" selected>Dzień wcześniej</option>
-                            <option value="sameday">W dniu odbioru</option>
-                        </select>
-                        <select id="reminder-hour" style="flex: 1;">
-                            <option value="6">06:00</option>
-                            <option value="7">07:00</option>
-                            <option value="8">08:00</option>
-                            <option value="12">12:00</option>
-                            <option value="16">16:00</option>
-                            <option value="17">17:00</option>
-                            <option value="18" selected>18:00</option>
-                            <option value="19">19:00</option>
-                            <option value="20">20:00</option>
-                            <option value="21">21:00</option>
-                        </select>
-                    </div>
+                    <label class="field-label" for="waste-reminder">Przypomnienie dla wywozu odpadów</label>
+                    <select id="waste-reminder" style="margin-bottom: 0.85rem;">
+                        <optgroup label="Dzień wcześniej">
+                            <option value="-PT8H">Dzień wcześniej o 16:00</option>
+                            <option value="-PT7H">Dzień wcześniej o 17:00</option>
+                            <option value="-PT6H" selected>Dzień wcześniej o 18:00 (zalecane)</option>
+                            <option value="-PT5H">Dzień wcześniej o 19:00</option>
+                            <option value="-PT4H">Dzień wcześniej o 20:00</option>
+                            <option value="-PT3H">Dzień wcześniej o 21:00</option>
+                        </optgroup>
+                        <optgroup label="W dniu odbioru">
+                            <option value="PT6H">W dniu odbioru o 06:00</option>
+                            <option value="PT7H">W dniu odbioru o 07:00</option>
+                            <option value="PT8H">W dniu odbioru o 08:00</option>
+                        </optgroup>
+                        <option value="none">Brak przypomnienia</option>
+                    </select>
                 </div>
 
                 <div id="outage-reminder-row">
                     <label class="field-label" for="outage-reminder">Przypomnienie dla wyłączeń prądu i wody</label>
                     <select id="outage-reminder" style="margin-bottom: 1rem;">
-                        <option value="prev18" selected>Dzień wcześniej o 18:00 (zalecane)</option>
-                        <option value="-PT2H">2 godziny przed wyłączeniem</option>
-                        <option value="-PT12H">12 godzin przed wyłączeniem</option>
-                        <option value="-P1D">24 godziny przed wyłączeniem</option>
+                        <optgroup label="Wieczorem przed (czas polski)">
+                            <option value="prev16">Wieczorem przed o 16:00</option>
+                            <option value="prev17">Wieczorem przed o 17:00</option>
+                            <option value="prev18" selected>Wieczorem przed o 18:00 (zalecane)</option>
+                            <option value="prev19">Wieczorem przed o 19:00</option>
+                            <option value="prev20">Wieczorem przed o 20:00</option>
+                            <option value="prev21">Wieczorem przed o 21:00</option>
+                        </optgroup>
+                        <optgroup label="Przed rozpoczęciem wyłączenia">
+                            <option value="-PT1H">1 godzina przed wyłączeniem</option>
+                            <option value="-PT2H">2 godziny przed wyłączeniem</option>
+                            <option value="-P1D">24 godziny przed wyłączeniem</option>
+                        </optgroup>
                         <option value="none">Brak przypomnienia</option>
                     </select>
                 </div>
@@ -668,7 +875,7 @@
                     <button type="button" id="btn-google" class="btn-action btn-google">📅 Dodaj do Google Calendar</button>
                     <ol>
                         <li>Kliknij przycisk, aby dodać kalendarz do swojego konta Google.</li>
-                        <li><strong>Powiadomienia (W przeglądarce):</strong> Google ignoruje alarmy z zewnętrznych kalendarzy! Wejdź w <em>Ustawienia</em> kalendarza i dodaj własne powiadomienia.</li>
+                        <li><strong>Powiadomienia (W przeglądarce):</strong> Google ignoruje alarmy z zewnętrznych kalendarzy! Wejdź w <em>Ustawienia</em> kalendarza i ustaw osobno <em>Powiadomienia o wydarzeniach</em> (wyłączenia) oraz <em>Powiadomienia o wydarzeniach całodniowych</em> (odpady).</li>
                         <li><strong>Telefon (Android):</strong> Otwórz Google Calendar &gt; Ustawienia &gt; Pokaż więcej, znajdź kalendarz i włącz <strong>Synchronizuj</strong>.</li>
                         <li><strong>Aplikacje na Mac/PC:</strong> Zaznacz kalendarz na stronie <a href="https://calendar.google.com/calendar/syncselect" target="_blank" rel="noopener noreferrer">Ustawienia Sync Google</a>.</li>
                     </ol>
@@ -688,7 +895,7 @@
                     <div id="final-url-box" class="url-display"></div>
                     <button type="button" id="btn-copy" class="btn-action btn-copy">📋 Skopiuj link (URL)</button>
                     <ul id="manual-instr-other" class="hidden">
-                        <li><strong>Outlook (Web):</strong> Dodaj kalendarz &gt; Subskrybuj z sieci i wklej powyższy URL.</li>
+                        <li><strong>Outlook (Web):</strong> Dodaj kalendarz &gt; Subskrybuj z sieci i wklej powyższy URL. <em>Uwaga:</em> Outlook Web zazwyczaj ignoruje przypomnienia z subskrybowanych kalendarzy.</li>
                     </ul>
                     <ul id="manual-instr-apple">
                         <li><strong>iOS:</strong> <em>Ustawienia &gt; Kalendarz &gt; Konta &gt; Dodaj &gt; Inne &gt; Dodaj subskrybowany kalendarz</em> i wklej URL.</li>
@@ -711,6 +918,6 @@
         </footer>
     </div>
 
-    <script src="/app.js?v=2" defer></script>
+    <script src="/app.js?v=3" defer></script>
 </body>
 </html>

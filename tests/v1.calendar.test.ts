@@ -174,6 +174,15 @@ describe('v1 unified /v1/calendar.ics + /v1/api/* endpoints', () => {
     const etag = res.headers.get('ETag')!;
     const res304 = await worker.fetch(new Request(url, { headers: { 'If-None-Match': etag } }), env, ctx);
     expect(res304.status).toBe(304);
+
+    // Generalized prev{H} outage alarm: 08:00 CET (07:00Z) -> prev evening 20:00 CET (19:00Z) = -PT12H
+    const prev20Res = await worker.fetch(
+      new Request(`https://example.test/v1/calendar.ics?ulic=${pola.symUl}&nr=54&outages=t-m&oalarm=prev20`),
+      env,
+      ctx
+    );
+    expect(prev20Res.status).toBe(200);
+    expect(await prev20Res.text()).toContain('TRIGGER:-PT12H\r\n');
   });
 
   it('serves combined waste + outages /v1/calendar.ics with separate alarms (waste -PT6H, outage prev18)', async () => {

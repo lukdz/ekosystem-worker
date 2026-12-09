@@ -24,8 +24,7 @@
   const reminderSettings = document.getElementById('reminder-settings');
   const wasteReminderRow = document.getElementById('waste-reminder-row');
   const outageReminderRow = document.getElementById('outage-reminder-row');
-  const reminderDay = document.getElementById('reminder-day');
-  const reminderHour = document.getElementById('reminder-hour');
+  const wasteReminder = document.getElementById('waste-reminder');
   const outageReminder = document.getElementById('outage-reminder');
 
   const noSelectionWarning = document.getElementById('no-selection-warning');
@@ -441,11 +440,7 @@
     });
   });
 
-  reminderDay.addEventListener('change', function () {
-    reminderHour.style.display = reminderDay.value === 'none' ? 'none' : 'block';
-    updateLinks();
-  });
-  reminderHour.addEventListener('change', updateLinks);
+  wasteReminder.addEventListener('change', updateLinks);
   outageReminder.addEventListener('change', updateLinks);
 
   function updateLinks() {
@@ -482,10 +477,8 @@
       workerUrl.searchParams.set('id_ulicy', currentIdUlicy);
       workerUrl.searchParams.set('types', selectedWaste.join('-'));
       if (combineEventsCb.checked) workerUrl.searchParams.set('combine', 'true');
-      if (calendarSelect.value !== 'google' && reminderDay.value !== 'none') {
-        const hourVal = parseInt(reminderHour.value, 10);
-        const alarm = reminderDay.value === 'sameday' ? 'PT' + hourVal + 'H' : '-PT' + (24 - hourVal) + 'H';
-        workerUrl.searchParams.set('alarm', alarm);
+      if (calendarSelect.value !== 'google' && wasteReminder.value !== 'none') {
+        workerUrl.searchParams.set('alarm', wasteReminder.value);
       }
     }
 
