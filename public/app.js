@@ -31,9 +31,14 @@
   const subscribeActions = document.getElementById('subscribe-actions');
   const instrGoogle = document.getElementById('instr-google');
   const instrApple = document.getElementById('instr-apple');
+  const manualDetails = document.getElementById('manual-details');
+  const manualSummary = document.getElementById('manual-summary');
+  const manualOtherHeading = document.getElementById('manual-other-heading');
   const manualInstrOther = document.getElementById('manual-instr-other');
   const manualInstrApple = document.getElementById('manual-instr-apple');
   const manualInstrGoogle = document.getElementById('manual-instr-google');
+  const afterApple = document.getElementById('after-apple');
+  const afterGoogle = document.getElementById('after-google');
 
   const finalUrlBox = document.getElementById('final-url-box');
   const btnApple = document.getElementById('btn-apple');
@@ -409,28 +414,41 @@
     });
   }
 
-  calendarSelect.addEventListener('change', function () {
+  function syncCalendarTypeUi() {
     const type = calendarSelect.value;
+    const isOther = type === 'other';
+
     instrGoogle.classList.add('hidden');
     instrApple.classList.add('hidden');
     manualInstrOther.classList.add('hidden');
     manualInstrApple.classList.add('hidden');
     manualInstrGoogle.classList.add('hidden');
+    afterApple.classList.add('hidden');
+    afterGoogle.classList.add('hidden');
+
+    manualDetails.open = isOther;
+    manualDetails.classList.toggle('flattened', isOther);
+    manualSummary.classList.toggle('hidden', isOther);
+    manualOtherHeading.classList.toggle('hidden', !isOther);
 
     if (type === 'google') {
       reminderSettings.classList.add('hidden');
       instrGoogle.classList.remove('hidden');
       manualInstrGoogle.classList.remove('hidden');
+      afterGoogle.classList.remove('hidden');
     } else if (type === 'apple') {
       reminderSettings.classList.remove('hidden');
       instrApple.classList.remove('hidden');
       manualInstrApple.classList.remove('hidden');
+      afterApple.classList.remove('hidden');
     } else {
       reminderSettings.classList.remove('hidden');
       manualInstrOther.classList.remove('hidden');
     }
     updateLinks();
-  });
+  }
+
+  calendarSelect.addEventListener('change', syncCalendarTypeUi);
 
   wasteCbs.concat(outageCbs, [combineEventsCb, outageStreetWideCb, outageEmergenciesCb]).forEach(function (cb) {
     cb.addEventListener('change', function () {
@@ -661,5 +679,6 @@
 
   btnPreview.addEventListener('click', runPreview);
 
+  syncCalendarTypeUi();
   loadStreets();
 })();

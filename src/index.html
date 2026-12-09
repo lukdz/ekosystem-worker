@@ -602,29 +602,110 @@
             }
         }
 
-        .instructions-block {
-            margin-top: 1.25rem;
-            padding-top: 1.25rem;
-            border-top: 1px solid var(--border);
+        .subscribe-hero {
+            margin-top: 0.75rem;
         }
 
-        .instructions-block h3 {
-            font-size: 0.98rem;
-            margin-top: 0;
-            margin-bottom: 0.75rem;
+        .subscribe-hero h3 {
+            font-size: 0.94rem;
+            margin: 0 0 0.65rem 0;
             color: var(--primary);
         }
 
-        .instructions-block ul,
-        .instructions-block ol {
-            padding-left: 1.25rem;
-            margin-bottom: 0.75rem;
+        .manual-details {
+            margin-top: 0.5rem;
+        }
+
+        .manual-details summary {
+            cursor: pointer;
             font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            padding: 0.45rem 0;
+            list-style: none;
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            user-select: none;
+        }
+
+        .manual-details summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .manual-details summary .chev {
+            font-size: 0.78rem;
+            transition: transform 0.15s ease;
+        }
+
+        .manual-details[open] summary .chev {
+            transform: rotate(90deg);
+        }
+
+        .manual-details summary:hover {
+            color: var(--primary);
+        }
+
+        .manual-details-body {
+            margin-top: 0.5rem;
+            padding: 0.9rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: 0.65rem;
+            background: var(--surface);
+        }
+
+        .manual-details.flattened {
+            margin-top: 0.75rem;
+        }
+
+        .manual-details.flattened .manual-details-body {
+            margin-top: 0;
+            padding: 0;
+            border: none;
+            background: transparent;
+        }
+
+        .manual-details-body h3 {
+            font-size: 0.94rem;
+            margin: 0 0 0.65rem 0;
+            color: var(--primary);
+        }
+
+        .manual-details-body ul,
+        .after-subscribe-box ul {
+            margin: 0.5rem 0 0 0;
+            padding-left: 1.25rem;
+            font-size: 0.88rem;
             color: var(--text-muted);
         }
 
-        .instructions-block li {
-            margin-bottom: 0.45rem;
+        .manual-details-body li,
+        .after-subscribe-box li {
+            margin-bottom: 0.4rem;
+        }
+
+        .manual-details-body li:last-child,
+        .after-subscribe-box li:last-child {
+            margin-bottom: 0;
+        }
+
+        .after-subscribe-box {
+            margin-top: 1rem;
+            padding: 0.85rem 1rem;
+            border-radius: 0.55rem;
+            background: rgba(2, 132, 199, 0.08);
+            border-left: 4px solid var(--accent);
+        }
+
+        .after-subscribe-box h3 {
+            font-size: 0.9rem;
+            margin: 0 0 0.35rem 0;
+            color: var(--text-main);
+        }
+
+        .after-subscribe-box a,
+        .manual-details-body a {
+            color: var(--primary);
         }
 
         .btn-action {
@@ -838,9 +919,12 @@
                             <option value="-PT2H">Dzień wcześniej o 22:00</option>
                         </optgroup>
                         <optgroup label="W dniu odbioru">
+                            <option value="PT4H">W dniu odbioru o 04:00</option>
+                            <option value="PT5H">W dniu odbioru o 05:00</option>
                             <option value="PT6H">W dniu odbioru o 06:00</option>
                             <option value="PT7H">W dniu odbioru o 07:00</option>
                             <option value="PT8H">W dniu odbioru o 08:00</option>
+                            <option value="PT9H">W dniu odbioru o 09:00</option>
                         </optgroup>
                         <option value="none">Brak przypomnienia</option>
                     </select>
@@ -860,11 +944,12 @@
                             <option value="prev22">O 22:00 przed wyłączeniem</option>
                         </optgroup>
                         <optgroup label="Przed rozpoczęciem wyłączenia">
+                            <option value="-PT15M">15 minut przed wyłączeniem</option>
                             <option value="-PT30M">30 minut przed wyłączeniem</option>
                             <option value="-PT1H">1 godzina przed wyłączeniem</option>
                             <option value="-PT2H">2 godziny przed wyłączeniem</option>
-                            <option value="-PT3H">3 godziny przed wyłączeniem</option>
                             <option value="-PT4H">4 godziny przed wyłączeniem</option>
+                            <option value="-PT8H">8 godzin przed wyłączeniem</option>
                             <option value="-P1D">24 godziny przed wyłączeniem</option>
                         </optgroup>
                         <option value="none">Brak przypomnienia</option>
@@ -877,39 +962,52 @@
             </div>
 
             <div id="subscribe-actions">
-                <div id="instr-google" class="instructions-block hidden">
-                    <h3>Automatyczna konfiguracja (Google)</h3>
+                <div id="instr-google" class="subscribe-hero hidden">
+                    <h3>Dodaj jednym kliknięciem (zalecane)</h3>
                     <button type="button" id="btn-google" class="btn-action btn-google">📅 Dodaj do Google Calendar</button>
-                    <ol>
-                        <li>Kliknij przycisk, aby dodać kalendarz do swojego konta Google.</li>
-                        <li><strong>Powiadomienia (W przeglądarce):</strong> Google ignoruje alarmy z zewnętrznych kalendarzy! Wejdź w <em>Ustawienia</em> kalendarza i ustaw osobno <em>Powiadomienia o wydarzeniach</em> (wyłączenia) oraz <em>Powiadomienia o wydarzeniach całodniowych</em> (odpady).</li>
-                        <li><strong>Telefon (Android):</strong> Otwórz Google Calendar &gt; Ustawienia &gt; Pokaż więcej, znajdź kalendarz i włącz <strong>Synchronizuj</strong>.</li>
-                        <li><strong>Aplikacje na Mac/PC:</strong> Zaznacz kalendarz na stronie <a href="https://calendar.google.com/calendar/syncselect" target="_blank" rel="noopener noreferrer">Ustawienia Sync Google</a>.</li>
-                    </ol>
                 </div>
 
-                <div id="instr-apple" class="instructions-block">
-                    <h3>Automatyczna konfiguracja (Apple)</h3>
+                <div id="instr-apple" class="subscribe-hero">
+                    <h3>Dodaj jednym kliknięciem (zalecane)</h3>
                     <button type="button" id="btn-apple" class="btn-action btn-apple">🍏 Dodaj do Apple Calendar</button>
+                </div>
+
+                <details id="manual-details" class="manual-details">
+                    <summary id="manual-summary">
+                        <span class="chev" aria-hidden="true">▸</span>
+                        <span>Wolisz dodać ręcznie lub skopiować link (URL)?</span>
+                    </summary>
+                    <div class="manual-details-body">
+                        <h3 id="manual-other-heading" class="hidden">Subskrybuj za pomocą linku (URL)</h3>
+                        <div id="final-url-box" class="url-display"></div>
+                        <button type="button" id="btn-copy" class="btn-action btn-copy">📋 Skopiuj link (URL)</button>
+                        <ul id="manual-instr-other" class="hidden">
+                            <li><strong>Outlook (Web):</strong> Dodaj kalendarz &gt; Subskrybuj z sieci i wklej powyższy URL. <em>Uwaga:</em> Outlook Web zazwyczaj ignoruje przypomnienia z subskrybowanych kalendarzy.</li>
+                        </ul>
+                        <ul id="manual-instr-apple">
+                            <li><strong>iOS:</strong> <em>Ustawienia &gt; Kalendarz &gt; Konta &gt; Dodaj &gt; Inne &gt; Dodaj subskrybowany kalendarz</em> i wklej URL.</li>
+                            <li><strong>Mac:</strong> <em>Plik &gt; Nowa subskrypcja kalendarza</em> i wklej URL.</li>
+                        </ul>
+                        <ul id="manual-instr-google" class="hidden">
+                            <li>Otwórz <a href="https://calendar.google.com" target="_blank" rel="noopener noreferrer">calendar.google.com</a>, w sekcji „Inne kalendarze” kliknij <strong>+</strong> &gt; <strong>Z adresu URL</strong> i wklej link.</li>
+                        </ul>
+                    </div>
+                </details>
+
+                <div id="after-apple" class="after-subscribe-box">
+                    <h3>Po dodaniu kalendarza (ważne dla przypomnień)</h3>
                     <ul>
-                        <li><strong>iOS:</strong> Po subskrypcji wejdź w <em>Ustawienia &gt; Kalendarz &gt; Konta &gt; Subskrybowane kalendarze</em> i <strong>wyłącz opcję Usuń alarmy</strong>.</li>
+                        <li><strong>iOS:</strong> Wejdź w <em>Ustawienia &gt; Kalendarz &gt; Konta &gt; Subskrybowane kalendarze</em> i <strong>wyłącz opcję Usuń alarmy</strong>.</li>
                         <li><strong>Mac:</strong> Ustaw auto-odświeżanie (np. <em>Co godzinę</em> lub <em>Codziennie</em>) i odznacz <em>Ignoruj alerty</em>.</li>
                     </ul>
                 </div>
 
-                <div class="instructions-block">
-                    <h3>Manualna konfiguracja</h3>
-                    <div id="final-url-box" class="url-display"></div>
-                    <button type="button" id="btn-copy" class="btn-action btn-copy">📋 Skopiuj link (URL)</button>
-                    <ul id="manual-instr-other" class="hidden">
-                        <li><strong>Outlook (Web):</strong> Dodaj kalendarz &gt; Subskrybuj z sieci i wklej powyższy URL. <em>Uwaga:</em> Outlook Web zazwyczaj ignoruje przypomnienia z subskrybowanych kalendarzy.</li>
-                    </ul>
-                    <ul id="manual-instr-apple">
-                        <li><strong>iOS:</strong> <em>Ustawienia &gt; Kalendarz &gt; Konta &gt; Dodaj &gt; Inne &gt; Dodaj subskrybowany kalendarz</em> i wklej URL.</li>
-                        <li><strong>Mac:</strong> <em>Plik &gt; Nowa subskrypcja kalendarza</em> i wklej URL.</li>
-                    </ul>
-                    <ul id="manual-instr-google" class="hidden">
-                        <li>Otwórz <a href="https://calendar.google.com" target="_blank" rel="noopener noreferrer">calendar.google.com</a>, w sekcji „Inne kalendarze” kliknij <strong>+</strong> &gt; <strong>Z adresu URL</strong> i wklej link.</li>
+                <div id="after-google" class="after-subscribe-box hidden">
+                    <h3>Po dodaniu kalendarza (Google Calendar)</h3>
+                    <ul>
+                        <li><strong>Powiadomienia (w przeglądarce):</strong> Google ignoruje alarmy z zewnętrznych kalendarzy! Wejdź w <em>Ustawienia</em> kalendarza i ustaw osobno <em>Powiadomienia o wydarzeniach</em> (wyłączenia) oraz <em>Powiadomienia o wydarzeniach całodniowych</em> (odpady).</li>
+                        <li><strong>Telefon (Android):</strong> Otwórz Google Calendar &gt; Ustawienia &gt; Pokaż więcej, znajdź kalendarz i włącz <strong>Synchronizuj</strong>.</li>
+                        <li><strong>Aplikacje na Mac/PC:</strong> Zaznacz kalendarz na stronie <a href="https://calendar.google.com/calendar/syncselect" target="_blank" rel="noopener noreferrer">Ustawienia Sync Google</a>.</li>
                     </ul>
                 </div>
             </div>
@@ -925,6 +1023,6 @@
         </footer>
     </div>
 
-    <script src="/app.js?v=3" defer></script>
+    <script src="/app.js?v=4" defer></script>
 </body>
 </html>
