@@ -828,12 +828,14 @@
                     <label class="field-label" for="waste-reminder">Przypomnienie dla wywozu odpadów</label>
                     <select id="waste-reminder" style="margin-bottom: 0.85rem;">
                         <optgroup label="Dzień wcześniej">
+                            <option value="-PT9H">Dzień wcześniej o 15:00</option>
                             <option value="-PT8H">Dzień wcześniej o 16:00</option>
                             <option value="-PT7H">Dzień wcześniej o 17:00</option>
                             <option value="-PT6H" selected>Dzień wcześniej o 18:00 (zalecane)</option>
                             <option value="-PT5H">Dzień wcześniej o 19:00</option>
                             <option value="-PT4H">Dzień wcześniej o 20:00</option>
                             <option value="-PT3H">Dzień wcześniej o 21:00</option>
+                            <option value="-PT2H">Dzień wcześniej o 22:00</option>
                         </optgroup>
                         <optgroup label="W dniu odbioru">
                             <option value="PT6H">W dniu odbioru o 06:00</option>
@@ -847,17 +849,22 @@
                 <div id="outage-reminder-row">
                     <label class="field-label" for="outage-reminder">Przypomnienie dla wyłączeń prądu i wody</label>
                     <select id="outage-reminder" style="margin-bottom: 1rem;">
-                        <optgroup label="Wieczorem przed (czas polski)">
-                            <option value="prev16">Wieczorem przed o 16:00</option>
-                            <option value="prev17">Wieczorem przed o 17:00</option>
-                            <option value="prev18" selected>Wieczorem przed o 18:00 (zalecane)</option>
-                            <option value="prev19">Wieczorem przed o 19:00</option>
-                            <option value="prev20">Wieczorem przed o 20:00</option>
-                            <option value="prev21">Wieczorem przed o 21:00</option>
+                        <optgroup label="O stałej godzinie przed wyłączeniem (czas polski)">
+                            <option value="prev15">O 15:00 przed wyłączeniem</option>
+                            <option value="prev16">O 16:00 przed wyłączeniem</option>
+                            <option value="prev17">O 17:00 przed wyłączeniem</option>
+                            <option value="prev18" selected>O 18:00 przed wyłączeniem (zalecane)</option>
+                            <option value="prev19">O 19:00 przed wyłączeniem</option>
+                            <option value="prev20">O 20:00 przed wyłączeniem</option>
+                            <option value="prev21">O 21:00 przed wyłączeniem</option>
+                            <option value="prev22">O 22:00 przed wyłączeniem</option>
                         </optgroup>
                         <optgroup label="Przed rozpoczęciem wyłączenia">
+                            <option value="-PT30M">30 minut przed wyłączeniem</option>
                             <option value="-PT1H">1 godzina przed wyłączeniem</option>
                             <option value="-PT2H">2 godziny przed wyłączeniem</option>
+                            <option value="-PT3H">3 godziny przed wyłączeniem</option>
+                            <option value="-PT4H">4 godziny przed wyłączeniem</option>
                             <option value="-P1D">24 godziny przed wyłączeniem</option>
                         </optgroup>
                         <option value="none">Brak przypomnienia</option>
