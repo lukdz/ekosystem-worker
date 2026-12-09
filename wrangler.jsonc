@@ -9,8 +9,7 @@
   "kv_namespaces": [
     {
       "binding": "EKOSYSTEM_CACHE",
-      "id": "f2eaede350de4a39935bc8c6968fe7ca",
-      "preview_id": "YOUR_PREVIEW_KV_NAMESPACE_ID"
+      "id": "f2eaede350de4a39935bc8c6968fe7ca"
     }
   ],
   "ratelimits": [

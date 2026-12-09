@@ -4,3 +4,9 @@ dist/
 .env
 .dev.vars
 *.log
+
+# Third-party agent skills (restore from skills-lock.json)
+.agents/skills/cloudflare/
+.agents/skills/durable-objects/
+.agents/skills/workers-best-practices/
+.agents/skills/wrangler/

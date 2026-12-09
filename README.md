@@ -1,6 +1,7 @@
 <div align="center">
   <img src="public/logo.png" alt="Logo" width="128" />
   <h1>Ekosystem Worker</h1>
+  <p><strong><a href="https://ekosystem-worker.lukedzwoniarek.workers.dev/">ekosystem-worker.lukedzwoniarek.workers.dev</a></strong></p>
 </div>
 
 An **unofficial** Cloudflare Worker that serves `.ics` calendar feeds for Wrocław:
@@ -78,3 +79,7 @@ When subscribing through a web button, Google Calendar can double-encode special
 - The UI generates `/v1/calendar.ics` links with hyphen-separated values (`types=papier-zmieszane`) so the parameters contain no special characters.
 - The backend still accepts commas and deliberately runs `decodeURIComponent()` so older `/calendar.ics` links keep working.
 - The "Dodaj do Google Calendar" button (`public/app.js`) swaps `https://` for `webcal://`, which Google handles much more reliably.
+
+## License
+
+No license is granted. The source is public for reference only; all rights reserved.
